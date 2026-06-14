@@ -1,0 +1,8 @@
+{
+  "name": "Layon AI Systems",
+  "description": "Aprenda a criar sistemas autônomos que trabalham por você e geram dinheiro. Exercícios de Micro-SaaS e Automações, Gerador de Bots por IA integrado e estratégias de monetização.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
