@@ -221,3 +221,336 @@ export const INITIAL_FORUM_POSTS: CommunityPost[] = [
     date: "Há 2 dias"
   }
 ];
+
+export interface PythonCourseLesson {
+  id: string;
+  stage: "Básico" | "Intermediário" | "Avançado";
+  order: number;
+  title: string;
+  duration: string;
+  summary: string;
+  slides: {
+    title: string;
+    markdown: string;
+  }[];
+  quiz: {
+    question: string;
+    options: string[];
+    correctAnswerIndex: number;
+    explanation: string;
+  };
+  exercise: {
+    challengeId: number;
+    title: string;
+    description: string;
+    funcao: string;
+    initialCode: string;
+    dica: string;
+    xpReward: number;
+  };
+  xpBonus: number;
+}
+
+export const PYTHON_COURSE_LESSONS: PythonCourseLesson[] = [
+  {
+    id: "py-basics-1",
+    stage: "Básico",
+    order: 1,
+    title: "Etapa 1: Sintaxe do Zero, Variáveis e Tipos",
+    duration: "10 min",
+    summary: "Seja bem-vindo ao Python! Nesta primeira etapa do Layon AI, você vai aprender a colocar dados em variáveis, compreender tipos de dados primitivos (texto, inteiros, decimais) e criar saídas formatadas com f-strings.",
+    slides: [
+      {
+        title: "1. O que é Python?",
+        markdown: "Python é a linguagem líder absoluta em Inteligência Artificial, Ciência de Dados e Automação de Processos. Sua sintaxe limpa é quase como ler inglês puro.\n\nNo método **Layon AI Systems**, focamos em Python para criar conexões rápidas com APIs de envio automático e triadores autônomos."
+      },
+      {
+        title: "2. Variáveis e Tipagem Dinâmica",
+        markdown: "Em Python, você não precisa declarar se uma variável é texto ou número; ela detecta isso automaticamente!\n\nExemplo:\n```python\nnome = 'Comerciante do Bairro'\nidade = 35\nsaldo_mrr = 297.50\nativo = True\n```\nUse `type(variavel)` para ver o tipo dela a qualquer momento."
+      },
+      {
+        title: "3. Saída Formatada: f-strings",
+        markdown: "A forma mais moderna e limpa de interpolar texto e variáveis em Python é usando f-strings. Basta colocar um `f` antes das aspas e as suas variáveis dentro de chaves `{}`.\n\nExemplo:\n```python\nnome = 'Layon'\nprint(f'Seja bem-vindo, {nome}!')\n```\nIsso evita ter que converter números em strings manualmente!"
+      }
+    ],
+    quiz: {
+      question: "Qual f-string abaixo realiza a formatação correta de uma string em Python usando as variáveis 'produto' e 'preco'?",
+      options: [
+        "print('O preço do ' + produto + ' é ' + preco)",
+        "print(f'O preço do {produto} é {preco}')",
+        "print('O preço do %s é %d', produto, preco)",
+        "print(f O preço do [produto] é [preco])"
+      ],
+      correctAnswerIndex: 1,
+      explanation: "f-strings em Python iniciam com a letra 'f' imediatamente antes das aspas e usam as chaves {} para embutir variáveis e expressões diretamente no texto."
+    },
+    exercise: {
+      challengeId: 10,
+      title: "Exercício 1: Saudação Personalizada",
+      description: "Crie uma função 'saudacao_personalizada(nome, idade)' que receba um nome (string) e uma idade (inteiro), e retorne uma string exatamente no formato 'Olá, seu nome é [nome] e você tem [idade] anos.'",
+      funcao: "saudacao_personalizada",
+      initialCode: "def saudacao_personalizada(nome, idade):\n    # Escreva sua lógica retornando a saudação aqui\n    pass",
+      dica: "Utilize f-string do Python: f'Olá, seu nome é {nome} e você tem {idade} anos.'",
+      xpReward: 100
+    },
+    xpBonus: 100
+  },
+  {
+    id: "py-basics-2",
+    stage: "Básico",
+    order: 2,
+    title: "Etapa 2: Estruturas Condicionais (if, elif, else)",
+    duration: "10 min",
+    summary: "Seu robô precisa tomar decisões inteligentes. Aprenda a programar caminhos condicionais baseados em lógica, operadores de comparação e teste de múltiplos blocos.",
+    slides: [
+      {
+        title: "1. Tomando Decisões com 'if' e 'else'",
+        markdown: "Código sintonizado com o mundo real precisa reagir a parâmetros. Em Python, usamos a identação (4 espaços de recuo) para delimitar o que roda em cada caso!\n\nExemplo:\n```python\nsaldo = 50\nif saldo >= 100:\n    print('Saldo suficiente para a mensalidade Lite!')\nelse:\n    print('Saldo insuficiente.')\n```"
+      },
+      {
+        title: "2. Múltiplos Casos com 'elif'",
+        markdown: "Se houver mais de duas possibilidades, use a palavra-chave `elif` (abreviação de 'else if'). O Python testará as condições em ordem de cima para baixo.\n\nExemplo:\n```python\nif idade < 12:\n    categoria = 'Criança'\nelif idade < 18:\n    categoria = 'Adolescente'\nelse:\n    categoria = 'Adulto'\n```"
+      },
+      {
+        title: "3. Operadores de Comparação e Conectivos",
+        markdown: "Use operadores lógicos para criar regras elaboradas:\n- `==` (Igual)\n- `!=` (Diferente)\n- `>` e `<` (Maior e Menor)\n- `and` (E - ambas as condições verdadeiras)\n- `or` (Ou - pelo menos uma verdadeira)"
+      }
+    ],
+    quiz: {
+      question: "Como o Python define os blocos de código pertencentes a um 'if' ou 'else' sem usar chaves {}?",
+      options: [
+        "Através de ponto e vírgula no final de cada frase.",
+        "Através do recuo de espaçamento vertical (identação de código).",
+        "Colocando tudo na mesma linha envolvido por parênteses.",
+        "Uso exclusivo de comentários iniciados por #."
+      ],
+      correctAnswerIndex: 1,
+      explanation: "Diferente de JS e C++, o Python foca na legibilidade e usa a identação (recuo do espaçamento da margem, geralmente de 4 espaços) para delimitar escopos de código de funções, loops e condições."
+    },
+    exercise: {
+      challengeId: 11,
+      title: "Exercício 2: Classificar Idade",
+      description: "Crie uma função 'classificar_idade(idade)' que classifique uma idade em: 'Criança' (menor que 12 anos), 'Adolescente' (de 12 a 17 anos) e 'Adulto' (18 anos ou mais).",
+      funcao: "classificar_idade",
+      initialCode: "def classificar_idade(idade):\n    # Retorne 'Criança', 'Adolescente' ou 'Adulto' de acordo com a idade\n    pass",
+      dica: "Use condicionaisif, elif e else com as faixas de valores solicitadas.",
+      xpReward: 100
+    },
+    xpBonus: 100
+  },
+  {
+    id: "py-inter-1",
+    stage: "Intermediário",
+    order: 3,
+    title: "Etapa 3: Estruturas de Repetição (Loops for/while)",
+    duration: "12 min",
+    summary: "Atenda múltiplos clientes e processe tarefas volumosas automaticamente. No Python, os loops de repetição fazem o trabalho massivo em milissegundos.",
+    slides: [
+      {
+        title: "1. O Loop 'for' e a Função range()",
+        markdown: "O loop `for` é perfeito quando você sabe exatamente quantas vezes quer repetir uma lógica, ou quer varrer uma coleção de itens.\n\nExemplo:\n```python\n# Repete 5 vezes (de 0 a 4)\nfor i in range(5):\n    print(f'Disparando e-mail n° {i}')\n```"
+      },
+      {
+        title: "2. O Loop 'while' para Eventos Contínuos",
+        markdown: "O loop `while` roda de forma persistenteenquanto uma condição for verdadeira. Útil para monitorar novos leads no banco CRM.\n\nExemplo:\n```python\natendimento_ativo = True\nwhile atendimento_ativo:\n    # Processa mensagens...\n    atendimento_ativo = False # Sai do loop\n```\nCuidado com loops infinitos sem critério de parada!"
+      },
+      {
+        title: "3. O comando break",
+        markdown: "O comando `break` interrompe e sai do loop imediatamente, sem importar se a condição original ainda é válida. Excelente para otimizar desempenho."
+      }
+    ],
+    quiz: {
+      question: "Qual comando do Python interrompe a execução de um loop (for ou while) de forma imediata?",
+      options: [
+        "stop",
+        "exit",
+        "break",
+        "return_now"
+      ],
+      correctAnswerIndex: 2,
+      explanation: "O comando 'break' interrompe de forma abrupta e encerra a execução do loop corrente, fazendo a execução saltar para a linha logo após a estrutura de repetição."
+    },
+    exercise: {
+      challengeId: 12,
+      title: "Exercício 3: Soma de Pares",
+      description: "Construa uma função 'soma_pares(limite)' que calcule e retorne a soma de todos os números pares inteiros positivos de 1 até 'limite' (inclusive) utilizando um loop.",
+      funcao: "soma_pares",
+      initialCode: "def soma_pares(limite):\n    # Calcule a soma de todos os pares positivos de 1 até limite usando loop\n    pass",
+      dica: "Inicie um acumulador em 0, faça um loop de 1 até limite+1 e verifique se o número % 2 == 0.",
+      xpReward: 120
+    },
+    xpBonus: 120
+  },
+  {
+    id: "py-inter-2",
+    stage: "Intermediário",
+    order: 4,
+    title: "Etapa 4: Coleções de Dados (Listas, Dicionários)",
+    duration: "15 min",
+    summary: "Seu SaaS precisa armazenar históricos do robo, listas de produtos e perfis de clientes. Aprenda a trabalhar com coleções indexadas de alta eficiência.",
+    slides: [
+      {
+        title: "1. Listas Sequenciais",
+        markdown: "Uma lista é uma estrutura ordenada envolvida por colchetes `[]` onde você pode armazenar vários valores simultâneos.\n\nExemplo:\n```python\nleads = ['Salão Star', 'Pizzaria Nobre', 'PetShop Cão']\n# Adicionar novo item\nleads.append('Padaria Aliança')\n# Acessar primeiro item (index 0)\nprint(leads[0]) # Salão Star\n```"
+      },
+      {
+        title: "2. Dicionários (Mapeamento Chave-Valor)",
+        markdown: "Dicionários são indispensáveis no CRM Layon. Eles guardam dados em formato de chaves nomeadas, como uma ficha de cadastro.\n\nExemplo:\n```python\ncliente = {\n    'nome': 'Pizzaria Nobre',\n    'mrr': 197,\n    'ativo': True\n}\nprint(cliente['nome']) # Pizzaria Nobre\n```"
+      },
+      {
+        title: "3. Funções Úteis de Coleções",
+        markdown: "O Python traz super-poderes nativos para listas:\n- `len(lista)`: Número de elementos\n- `sum(lista)`: Soma total de números\n- `max(lista)`: Retorna o maior valor\n- `min(lista)`: Retorna o menor valor"
+      }
+    ],
+    quiz: {
+      question: "Qual o método correto para adicionar um novo elemento ao final de uma lista em Python?",
+      options: [
+        "lista.add(item)",
+        "lista.append(item)",
+        "lista.push(item)",
+        "lista.insert_last(item)"
+      ],
+      correctAnswerIndex: 1,
+      explanation: "O método nativo de listas em Python para anexar um elemento ao final dela é o '.append(elemento)'."
+    },
+    exercise: {
+      challengeId: 13,
+      title: "Exercício 4: Estatísticas de Notas",
+      description: "Construa uma função 'estatisticas_notas(notas)' que receba uma lista de números e retorne um dicionário contendo três chaves: 'media' (média das notas), 'maior' (maior nota) e 'menor' (menor nota).",
+      funcao: "estatisticas_notas",
+      initialCode: "def estatisticas_notas(notas):\n    # Retorne um dicionário com chaves 'media', 'maior' e 'menor'\n    pass",
+      dica: "Use sum(notas)/len(notas) para a média, max(notas) para o maior, e min(notas) para o menor valor.",
+      xpReward: 130
+    },
+    xpBonus: 130
+  },
+  {
+    id: "py-adv-1",
+    stage: "Avançado",
+    order: 5,
+    title: "Etapa 5: Funções Reutilizáveis e Modularização de Código",
+    duration: "10 min",
+    summary: "Seu sistema não pode ser um emaranhado confuso de linhas repetidas. Aprenda a modularizar seu código em blocos funcionais com parâmetros e escopos limpos.",
+    slides: [
+      {
+        title: "1. Criando Parâmetros com 'def'",
+        markdown: "Para empacotar uma lógica para rodar múltiplas vezes em momentos diferentes, usamos `def` seguida do nome da função e parênteses.\n\nExemplo:\n```python\ndef enviar_mensagem(telefone, texto):\n    # Lógica de conexão HTTP...\n    return f'Mensagem enviada para {telefone}'\n```"
+      },
+      {
+        title: "2. Escopo Local vs. Global",
+        markdown: "Variáveis criadas dentro de uma função existem apenas lá dentro (escopo local). Se você as chamar de fora, o Python dará um erro avisando que não existem!\n\nSe quiser alterar uma variável do script principal, use a diretiva `global`, mas use com moderação."
+      },
+      {
+        title: "3. Retornos Flexíveis",
+        markdown: "Diferente de linguagens rígidas, as funções em Python podem retornar múltiplos elementos facilmente de uma só vez, retornando tuplas simples ou listas estruturadas."
+      }
+    ],
+    quiz: {
+      question: "Qual palavra-chave do Python é exclusivamente utilizada para declarar uma nova função?",
+      options: [
+        "function",
+        "func",
+        "def",
+        "define"
+      ],
+      correctAnswerIndex: 2,
+      explanation: "Em Python, utilizamos a abreviação 'def' (que significa 'define method'/definir) para indicar a criação de novas rotinas e funções escaláveis."
+    },
+    exercise: {
+      challengeId: 14,
+      title: "Exercício 5: Filtrar Palavras",
+      description: "Escreva uma função 'filtrar_palavras(lista_palavras, caractere)' que filtre uma lista de strings, retornando apenas as palavras que iniciam com o caractere especificado (independente de maiúscula ou minúscula).",
+      funcao: "filtrar_palavras",
+      initialCode: "def filtrar_palavras(lista_palavras, caractere):\n    # Retorne uma nova lista apenas com as palavras iniciadas por caractere\n    pass",
+      dica: "Use o método '.lower()' ou '.startswith()' para garantir buscas sem distinção de caixa alta/baixa.",
+      xpReward: 140
+    },
+    xpBonus: 140
+  },
+  {
+    id: "py-adv-2",
+    stage: "Avançado",
+    order: 6,
+    title: "Etapa 6: Programação Orientada a Objetos (Classes e Métodos)",
+    duration: "15 min",
+    summary: "Eleve o nível do seu código estruturado para o padrão corporativo. Compreenda classes, construtores e manipulação de atributos com o paradigma de objetos.",
+    slides: [
+      {
+        title: "1. O que é uma Classe?",
+        markdown: "Uma classe funciona como um molde de engenharia. Ela descreve quais atributos (dados) e métodos (comportamentos) qualquer objeto criado a partir dela terá.\n\nPor exemplo, podemos criar um molde `AgenteCRM` para instanciar centenas de robôs de vendas personalizados!"
+      },
+      {
+        title: "2. O Construtor __init__ e o self",
+        markdown: "O método construtor especial `__init__` se ativa no milissegundo em que criamos um objeto. Ele atribui as configurações iniciais.\n\nO parâmetro `self` indica ao Python que estamos alterando as variáveis daquele objeto específico ativos.\n\nExemplo:\n```python\nclass Agente:\n    def __init__(self, nome, nicho):\n        self.nome = nome\n        self.nicho = nicho\n```"
+      },
+      {
+        title: "3. Definindo Comportamentos (Métodos)",
+        markdown: "Métodos são funções criadas dentro da classe. Lembre-se que eles SEMPRE precisam receber o parâmetro `self` na declaração para poderem atualizar as informações do molde!\n\nExemplo:\n```python\n    def apresentar(self):\n        return f'Olá, sou {self.nome}, especialista em {self.nicho}!'\n```"
+      }
+    ],
+    quiz: {
+      question: "Qual o propósito do parâmetro 'self' na declaração dos métodos internos de uma classe Python?",
+      options: [
+        "Injetar bibliotecas de segurança de inteligência artificial de forma privada.",
+        "Apenas indicar que a função é do tipo estática sem valor específico.",
+        "Fazer uma referência direta ao objeto específico que está chamando o método, permitindo acessar e alterar seus atributos.",
+        "Não possui nenhuma utilidade real, sendo puramente opcional."
+      ],
+      correctAnswerIndex: 2,
+      explanation: "O 'self' aponta para o próprio objeto em contexto, permitindo que os métodos obtenham ou modifiquem as características privadas daquela instância específica criada pelo molde."
+    },
+    exercise: {
+      challengeId: 15,
+      title: "Exercício 6: Simulador de Conta Bancária",
+      description: "Implemente um simulador de movimentação bancária criando uma função 'testar_conta(titular, saldo, valor_saque)'. A sua lógica deve instanciar uma classe 'ContaBancaria' com atributos 'titular' e 'saldo', realizar um depósito de R$ 50 através de um método 'depositar(valor)', realizar um saque do valor_saque através do método 'sacar(valor)', e retornar o saldo final restante.",
+      funcao: "testar_conta",
+      initialCode: "class ContaBancaria:\n    def __init__(self, titular, saldo):\n        self.titular = titular\n        self.saldo = saldo\n\n    def depositar(self, valor):\n        self.saldo += valor\n\n    def sacar(self, valor):\n        if self.saldo >= valor:\n            self.saldo -= valor\n        else:\n            self.saldo = 0\n        return self.saldo\n\ndef testar_conta(titular, saldo, valor_saque):\n    # Instancie ContaBancaria, deposite 50, saque valor_saque e retorne o saldo\n    pass",
+      dica: "Crie a classe 'ContaBancaria' com o método '__init__', depois defina 'depositar' e 'sacar'. Na função 'testar_conta', crie o objeto, chame os métodos e retorne o saldo.",
+      xpReward: 150
+    },
+    xpBonus: 150
+  },
+  {
+    id: "py-adv-3",
+    stage: "Avançado",
+    order: 7,
+    title: "Etapa 7: Automação & Análise de Leads (Integração Mini-SaaS)",
+    duration: "15 min",
+    summary: "Consolide seu conhecimento conectando tudo às necessidades reais do mercado. Aprenda a estruturar lógica e triagem inteligente para leads automatizados de mini-SaaS.",
+    slides: [
+      {
+        title: "1. O Python em Aplicações de Renda Recorrente",
+        markdown: "Integrações reais utilizam Python para receber cadastros de leads através de Webhooks de páginas de vendas e decidir se aquele lead é excelente para contato imediato do time comercial.\n\nPara isso, organizamos pacotes de dados estruturados em coleções de dicionários."
+      },
+      {
+        title: "2. Triagem e Priorização Automatizada",
+        markdown: "Em cenários com centenas de registros chegando a cada minuto, seu robô autônomo precisa triar e focar esforços de forma cirúrgica.\n\nCalculamos score cruzando variáveis quantitativas (volume de interações) com variáveis de negócios (MRR financeiro potencial estimado)."
+      },
+      {
+        title: "3. Formatos JSON nas Conexões de APIs",
+        markdown: "Toda comunicação entre o Express Node, bancos de dados e APIs do Zap/Gemini é feita no formato JSON (JavaScript Object Notation), que em Python é facilmente convertido em dicionários nativos com a biblioteca `json`.\n\nAssim, programamos disparos em tempo recorde!"
+      }
+    ],
+    quiz: {
+      question: "Qual biblioteca nativa do Python é utilizada para manipular dados no formato estruturado JSON?",
+      options: [
+        "json_parser",
+        "requests",
+        "json",
+        "webapi"
+      ],
+      correctAnswerIndex: 2,
+      explanation: "A biblioteca nativa 'json' oferece métodos automáticos rápidos (como json.loads() e json.dumps()) para carregar e converter textos em dicionários e vice-versa."
+    },
+    exercise: {
+      challengeId: 16,
+      title: "Exercício 7: Classificar Lead CRM",
+      description: "Escreva uma função 'classificar_lead(dados_lead)' que receba um dicionário representando as interações de um cliente em potencial no seu mini-SaaS: {'nome': string, 'interacoes': inteiro, 'mrr_potencial': real}. Se o lead tiver MAIS de 5 interações E mrr_potencial maior ou igual a 297, retorne 'HIGH_PRIORITY'. Caso contrário, retorne 'STANDARD'.",
+      funcao: "classificar_lead",
+      initialCode: "def classificar_lead(dados_lead):\n    # Retorne 'HIGH_PRIORITY' ou 'STANDARD' com base nas interações e mrr_potencial\n    pass",
+      dica: "Acesse os valores das chaves 'interacoes' e 'mrr_potencial' no dicionário e use 'and' no seu if.",
+      xpReward: 150
+    },
+    xpBonus: 150
+  }
+];

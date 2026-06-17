@@ -1087,6 +1087,130 @@ const pythonChallengesList = [
     dica: "Você pode usar condicionais 'if' e 'elif' para comparar os três valores, ou a função nativa do Python 'max(a, b, c)' que resolve diretamente.",
     initialCode: "def maior_numero(a, b, c):\n    # Retorne o maior entre a, b e c\n    pass",
     xpReward: 130
+  },
+  {
+    id: 10,
+    titulo: "Saudação Personalizada",
+    descricao: "Crie uma função 'saudacao_personalizada(nome, idade)' que receba um nome (string) e uma idade (inteiro), e retorne uma string exatamente no formato 'Olá, seu nome é [nome] e você tem [idade] anos.'",
+    funcao: "saudacao_personalizada",
+    exemplos: [
+      { input: "saudacao_personalizada('Layon', 26)", output: "'Olá, seu nome é Layon e você tem 26 anos.'" }
+    ],
+    testes: [
+      { input: ["Layon", 26], output: "Olá, seu nome é Layon e você tem 26 anos." },
+      { input: ["Douglas", 30], output: "Olá, seu nome é Douglas e você tem 30 anos." }
+    ],
+    dica: "Utilize f-string do Python: f'Olá, seu nome é {nome} e você tem {idade} anos.'",
+    initialCode: "def saudacao_personalizada(nome, idade):\n    # Escreva sua lógica retornando a saudação aqui\n    pass",
+    xpReward: 100
+  },
+  {
+    id: 11,
+    titulo: "Classificar Idade",
+    descricao: "Crie uma função 'classificar_idade(idade)' que classifique uma idade em: 'Criança' (menor que 12 anos), 'Adolescente' (de 12 a 17 anos) e 'Adulto' (18 anos ou mais).",
+    funcao: "classificar_idade",
+    exemplos: [
+      { input: "classificar_idade(15)", output: "'Adolescente'" },
+      { input: "classificar_idade(22)", output: "'Adulto'" }
+    ],
+    testes: [
+      { input: [15], output: "Adolescente" },
+      { input: [22], output: "Adulto" },
+      { input: [8], output: "Criança" },
+      { input: [12], output: "Adolescente" },
+      { input: [17], output: "Adolescente" },
+      { input: [18], output: "Adulto" }
+    ],
+    dica: "Use condicionais if, elif e else com as faixas de valores solicitadas.",
+    initialCode: "def classificar_idade(idade):\n    # Retorne 'Criança', 'Adolescente' ou 'Adulto' de acordo com a idade\n    pass",
+    xpReward: 100
+  },
+  {
+    id: 12,
+    titulo: "Soma de Pares",
+    descricao: "Construa uma função 'soma_pares(limite)' que calcule e retorne a soma de todos os números pares inteiros positivos de 1 até 'limite' (inclusive) utilizando um loop.",
+    funcao: "soma_pares",
+    exemplos: [
+      { input: "soma_pares(6)", output: "12" },
+      { input: "soma_pares(3)", output: "2" }
+    ],
+    testes: [
+      { input: [6], output: 12 },
+      { input: [3], output: 2 },
+      { input: [10], output: 30 },
+      { input: [1], output: 0 }
+    ],
+    dica: "Inicie um acumulador em 0, faça um loop de 1 até limite+1 e verifique se o número % 2 == 0.",
+    initialCode: "def soma_pares(limite):\n    # Calcule a soma de todos os pares positivos de 1 até limite usando loop\n    pass",
+    xpReward: 120
+  },
+  {
+    id: 13,
+    titulo: "Estatísticas de Notas",
+    descricao: "Construa uma função 'estatisticas_notas(notas)' que receba uma lista de números e retorne um dicionário contendo três chaves: 'media' (média das notas), 'maior' (maior nota) e 'menor' (menor nota).",
+    funcao: "estatisticas_notas",
+    exemplos: [
+      { input: "estatisticas_notas([10, 8, 6])", output: "{'media': 8.0, 'maior': 10, 'menor': 6}" }
+    ],
+    testes: [
+      { input: [[10, 8, 6]], output: { "media": 8.0, "maior": 10, "menor": 6 } },
+      { input: [[5, 5, 5]], output: { "media": 5.0, "maior": 5, "menor": 5 } },
+      { input: [[7, 9]], output: { "media": 8.0, "maior": 9, "menor": 7 } }
+    ],
+    dica: "Use sum(notas)/len(notas) para a média, max(notas) para o maior, e min(notas) para o menor valor.",
+    initialCode: "def estatisticas_notas(notas):\n    # Retorne um dicionário com chaves 'media', 'maior' e 'menor'\n    pass",
+    xpReward: 130
+  },
+  {
+    id: 14,
+    titulo: "Filtrar Palavras",
+    descricao: "Escreva uma função 'filtrar_palavras(lista_palavras, caractere)' que filtre uma lista de strings, retornando apenas as palavras que iniciam com o caractere especificado (independente de maiúscula ou minúscula).",
+    funcao: "filtrar_palavras",
+    exemplos: [
+      { input: "filtrar_palavras(['Layon', 'Python', 'Lógica'], 'L')", output: "['Layon', 'Lógica']" }
+    ],
+    testes: [
+      { input: [["Layon", "Python", "Lógica", "Arena"], "L"], output: ["Layon", "Lógica"] },
+      { input: [["python", "pizzaria", "SaaS", "prompt"], "p"], output: ["python", "pizzaria", "prompt"] },
+      { input: [["ab", "cd", "EF"], "z"], output: [] }
+    ],
+    dica: "Use o método '.lower()' ou '.startswith()' para garantir buscas sem distinção de caixa alta/baixa.",
+    initialCode: "def filtrar_palavras(lista_palavras, caractere):\n    # Retorne uma nova lista apenas com as palavras iniciadas por caractere\n    pass",
+    xpReward: 140
+  },
+  {
+    id: 15,
+    titulo: "Simulador de Conta Bancária",
+    descricao: "Implemente um simulador de movimentação bancária criando uma função 'testar_conta(titular, saldo, valor_saque)'. A sua lógica deve instanciar uma classe 'ContaBancaria' com atributos 'titular' e 'saldo', realizar um depósito de R$ 50 através de um método 'depositar(valor)', realizar um saque do valor_saque através do método 'sacar(valor)', e retornar o saldo final restante.",
+    funcao: "testar_conta",
+    exemplos: [
+      { input: "testar_conta('Layon', 100, 30)", output: "120" }
+    ],
+    testes: [
+      { input: ["Layon", 100, 30], output: 120 },
+      { input: ["Jose", 200, 250], output: 0 },
+      { input: ["Ana", 50, 0], output: 100 }
+    ],
+    dica: "Crie a classe 'ContaBancaria' com o método '__init__', depois defina 'depositar' e 'sacar'. Na função 'testar_conta', crie o objeto, chame os métodos e retorne o saldo.",
+    initialCode: "class ContaBancaria:\n    def __init__(self, titular, saldo):\n        self.titular = titular\n        self.saldo = saldo\n\n    def depositar(self, valor):\n        self.saldo += valor\n\n    def sacar(self, valor):\n        if self.saldo >= valor:\n            self.saldo -= valor\n        else:\n            self.saldo = 0\n        return self.saldo\n\ndef testar_conta(titular, saldo, valor_saque):\n    # Instancie ContaBancaria, deposite 50, saque valor_saque e retorne o saldo\n    pass",
+    xpReward: 150
+  },
+  {
+    id: 16,
+    titulo: "Classificar Lead CRM",
+    descricao: "Escreva uma função 'classificar_lead(dados_lead)' que receba um dicionário representando as interações de um cliente em potencial no seu mini-SaaS: {'nome': string, 'interacoes': inteiro, 'mrr_potencial': real}. Se o lead tiver MAIS de 5 interações E mrr_potencial maior ou igual a 297, retorne 'HIGH_PRIORITY'. Caso contrário, retorne 'STANDARD'.",
+    funcao: "classificar_lead",
+    exemplos: [
+      { input: "classificar_lead({'nome': 'Pizzaria', 'interacoes': 6, 'mrr_potencial': 297})", output: "'HIGH_PRIORITY'" }
+    ],
+    testes: [
+      { input: [{ "nome": "Pizzaria X", "interacoes": 6, "mrr_potencial": 297 }], output: "HIGH_PRIORITY" },
+      { input: [{ "nome": "Clínica Y", "interacoes": 3, "mrr_potencial": 500 }], output: "STANDARD" },
+      { input: [{ "nome": "Barbearia Z", "interacoes": 10, "mrr_potencial": 150 }], output: "STANDARD" }
+    ],
+    dica: "Acesse os valores das chaves 'interacoes' e 'mrr_potencial' no dicionário e use 'and' no seu if.",
+    initialCode: "def classificar_lead(dados_lead):\n    # Retorne 'HIGH_PRIORITY' ou 'STANDARD' com base nas interações e mrr_potencial\n    pass",
+    xpReward: 150
   }
 ];
 

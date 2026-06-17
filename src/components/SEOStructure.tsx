@@ -4,6 +4,8 @@ import {
   Sparkles, Terminal, ArrowRight, Bot, ChevronRight, 
   GraduationCap, ShieldCheck, Mail, Globe, Play, Trophy, Cpu
 } from "lucide-react";
+// @ts-ignore
+import introAsset from "../assets/images/coding_academy_intro_1781666610320.jpg";
 
 export const LayonBrandLogo: React.FC<{ className?: string }> = ({ className = "h-9 w-9" }) => {
   return (
@@ -117,38 +119,34 @@ export const LandingHeroView: React.FC<LandingHeroViewProps> = ({ onStartCoding,
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="w-full lg:max-w-md shrink-0 bg-zinc-900/90 border border-zinc-805/85 rounded-2xl shadow-2xl overflow-hidden relative"
+          className="w-full lg:max-w-md shrink-0 bg-zinc-900/90 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden relative group"
         >
-          <div className="bg-zinc-950 border-b border-zinc-900/80 px-4 py-3 flex items-center justify-between">
+          <div className="bg-zinc-950 border-b border-zinc-900 px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500/50" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-500/50" />
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/50" />
-              <span className="text-[10px] text-zinc-550 font-mono ml-2">layon_solver.py • Ativo</span>
+              <span className="text-[10px] text-zinc-400 font-mono ml-2">layon_arena_v2_intro.jpg</span>
             </div>
-            <div className="text-[9px] bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-1.5 py-0.5 rounded font-mono font-bold">
-              Python v3
+            <div className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-mono font-bold animate-pulse">
+              ● ATIVO
             </div>
           </div>
 
-          <div className="p-5 font-mono text-xs leading-relaxed text-left text-zinc-300 overflow-x-auto min-h-[190px]">
-            <span className="text-zinc-550"># Layon AI - Mecanismo de Teste</span><br />
-            <span className="text-purple-400">def</span> <span className="text-blue-400">testar_logica_desafio</span>(estudante):<br />
-            <span className="text-zinc-500">&nbsp;&nbsp;&nbsp;&nbsp;</span>arena = CodexArena.get_instancia()<br />
-            <span className="text-zinc-500">&nbsp;&nbsp;&nbsp;&nbsp;</span><span className="text-purple-400">for</span> desafio <span className="text-purple-400">in</span> arena.get_desafios():<br />
-            <span className="text-zinc-505">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>resultado = estudante.resolver(desafio)<br />
-            <span className="text-zinc-505">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span className="text-purple-400">if</span> resultado.aprovado_pelo_juiz:<br />
-            <span className="text-zinc-505">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>estudante.recompensar_xp({"desafio.xp_bonus"})<br />
-            <span className="text-zinc-505">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>print(<span className="text-emerald-400">f"✓ {"{desafio.titulo}"} Resolvido!"</span>)<br />
-            <span className="text-zinc-550">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span className="text-purple-400">else</span>:<br />
-            <span className="text-zinc-500">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>print(<span className="text-rose-400">f"× Erro de Asserção!"</span>)<br />
-            <span className="text-zinc-550">&nbsp;&nbsp;&nbsp;&nbsp;</span><span className="text-purple-400">return</span> estudante.xp
+          <div className="relative aspect-video w-full overflow-hidden">
+            <img 
+              src={introAsset} 
+              alt="Layon AI Systems Coding Academy Intro" 
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-transparent pointer-events-none" />
           </div>
 
-          <div className="bg-zinc-950/80 border-t border-zinc-900/60 p-3 px-4 font-mono text-[10px] text-zinc-500 flex justify-between items-center">
-            <span>Linhas: 11 • Codificação: UTF-8</span>
-            <span className="text-emerald-400 flex items-center gap-1 font-semibold">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> COMPILAÇÃO OK
+          <div className="bg-zinc-950 p-4 border-t border-zinc-900/60 font-mono text-[10px] text-zinc-400 flex justify-between items-center">
+            <span>Visão Tática de Engenharia de Software</span>
+            <span className="text-emerald-400 flex items-center gap-1 font-semibold font-mono">
+              SISTEMA HOMOLOGADO
             </span>
           </div>
         </motion.div>

@@ -16,8 +16,9 @@ import Markdown from "react-markdown";
 
 import { Challenge, Badge, HistoryEntry, UserStats, LeaderboardEntry, GeneratedBot } from "./types";
 import { AVAILABLE_CHALLENGES, AVAILABLE_BADGES, INITIAL_LEADERBOARD } from "./challengesData";
-import { ACADEMY_LESSONS, INITIAL_FORUM_POSTS, AcademyLesson, CommunityPost } from "./academyData";
+import { ACADEMY_LESSONS, INITIAL_FORUM_POSTS, AcademyLesson, CommunityPost, PYTHON_COURSE_LESSONS, PythonCourseLesson } from "./academyData";
 import { LandingHeroView, AboutView, GuestLockView, LayonBrandLogo } from "./components/SEOStructure";
+import { AcademyWorkspace } from "./components/AcademyWorkspace";
 
 export default function App() {
   // User Authentication State
@@ -436,6 +437,28 @@ export default function App() {
   });
   const [lessonCategoryFilter, setLessonCategoryFilter] = useState<string>("all");
 
+  // --- Python Course Specific States ---
+  const [academySubTab, setAcademySubTab] = useState<"saas" | "python">("saas");
+  const [selectedPyLessonId, setSelectedPyLessonId] = useState<string>(PYTHON_COURSE_LESSONS[0].id);
+  const [selectedPySlideIndex, setSelectedPySlideIndex] = useState<number>(0);
+  const [pyQuizAnswers, setPyQuizAnswers] = useState<Record<string, number>>({});
+  const [pyQuizResults, setPyQuizResults] = useState<Record<string, "correct" | "incorrect" | "unsubmitted">>({});
+  const [completedPyLessons, setCompletedPyLessons] = useState<string[]>(() => {
+    const saved = localStorage.getItem("codex_completed_py_lessons");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [completedPyExercises, setCompletedPyExercises] = useState<string[]>(() => {
+    const saved = localStorage.getItem("codex_completed_py_exercises");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [pyCodeDrafts, setPyCodeDrafts] = useState<Record<string, string>>({});
+  const [pyValidationResult, setPyValidationResult] = useState<any>(null);
+  const [isPyRunning, setIsPyRunning] = useState<boolean>(false);
+  const [selectedPyStageFilter, setSelectedPyStageFilter] = useState<string>("all");
+  const [showPyCertificateModal, setShowPyCertificateModal] = useState<boolean>(false);
+  const [certificateName, setCertificateName] = useState<string>("");
+  const [activePyWorkArea, setActivePyWorkArea] = useState<"theory" | "quiz" | "sandbox">("theory");
+
   // --- Forum Community & Tip Sharing State ---
   const [allCommunityPosts, setAllCommunityPosts] = useState<CommunityPost[]>(() => {
     const saved = localStorage.getItem("codex_community_posts");
@@ -757,6 +780,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("codex_completed_lessons", JSON.stringify(completedLessons));
   }, [completedLessons]);
+
+  useEffect(() => {
+    localStorage.setItem("codex_completed_py_lessons", JSON.stringify(completedPyLessons));
+  }, [completedPyLessons]);
+
+  useEffect(() => {
+    localStorage.setItem("codex_completed_py_exercises", JSON.stringify(completedPyExercises));
+  }, [completedPyExercises]);
 
   useEffect(() => {
     localStorage.setItem("codex_student_notes", JSON.stringify(studentNotes));
@@ -1617,97 +1648,11 @@ ${drafts[c.id] || "Código indisponível"}
         )}
 
         {/* Landing Main Hero Content */}
-        <main className="max-w-7xl mx-auto px-4 md:px-8 py-12 md:py-20 flex flex-col items-center text-center relative z-10 flex-1 justify-center">
-          <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-4 py-1 text-[11px] text-emerald-400 font-semibold tracking-wider uppercase font-mono mb-6 animate-pulse">
-            <Sparkles size={12} /> PROJETO LAYON AI SYSTEMS ATIVO
-          </div>
-
-          <h2 className="text-4xl md:text-6xl lg:text-7xl font-sans font-bold tracking-tight text-white mb-6 max-w-4xl leading-tight">
-            Sistemas Autônomos, <br />
-            <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent">
-              Mini SaaS & Renda
-            </span>
-          </h2>
-
-          <p className="text-zinc-400 text-sm md:text-lg max-w-2xl mb-10 leading-relaxed">
-            Seja bem-vindo à Codex Arena. Matricule-se para projetar, rodar e analisar sistemas autônomos geradores de caixa com inteligência artificial inteligente de última geração.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center gap-4 justify-center w-full max-w-md">
-            <button
-              onClick={() => setAuthView("register")}
-              className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold px-8 py-4 rounded-xl transition transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-emerald-500/15 flex items-center justify-center gap-2 text-sm"
-            >
-              Começar Grátis Agora <ChevronRight size={16} />
-            </button>
-            <button
-              onClick={handleGuestEntry}
-              className="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-850 text-zinc-300 hover:text-white font-semibold px-6 py-4 rounded-xl transition border border-zinc-850 flex items-center justify-center gap-1.5 text-sm"
-              title="Acessar sem criar uma conta para testar os desafios"
-            >
-              Entrar como Convidado
-            </button>
-          </div>
-
-          {/* Dynamic Showcase Panel of Living Autonomous Agents */}
-          <section className="w-full max-w-4xl mt-16 md:mt-24 bg-zinc-900/60 border border-zinc-900/85 rounded-2xl p-6 md:p-8 text-left relative overflow-hidden backdrop-blur-sm">
-            <div className="absolute top-0 right-0 p-3">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] rounded-full font-bold font-mono">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                SIMULADOR LIVE
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 mb-6">
-              <div className="h-10 w-10 bg-emerald-500/10 border border-emerald-400/20 rounded-xl flex items-center justify-center text-lg text-emerald-400 animate-pulse">
-                <Bot size={18} />
-              </div>
-              <div>
-                <h3 className="text-zinc-200 font-bold text-sm">Painel Geral de Sistemas Autônomos Ativos</h3>
-                <p className="text-zinc-400 text-xs">Análise de telemetria das instâncias de Mini SaaS integradas com IA</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex flex-col justify-between h-32">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] tracking-wider text-zinc-400 uppercase font-mono font-semibold">Agente CRM Layon</span>
-                  <span className="bg-emerald-990/40 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded uppercase font-semibold tracking-wider font-mono">Ativo</span>
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-zinc-250">9.450 disparos efetuados</div>
-                  <div className="text-[10px] text-zinc-500 font-mono">Status: Buscando leads qualificados</div>
-                </div>
-              </div>
-
-              <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex flex-col justify-between h-32">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] tracking-wider text-zinc-400 uppercase font-mono font-semibold">Restaurant Bot Mini-SaaS</span>
-                  <span className="bg-emerald-990/40 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded uppercase font-semibold tracking-wider font-mono">Rendimento</span>
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-zinc-250">MRR R$ 14.800,00</div>
-                  <div className="text-[10px] text-zinc-500 font-mono font-sans mt-0.5">Status: Processando pedidos ativos</div>
-                </div>
-              </div>
-
-              <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex flex-col justify-between h-32">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] tracking-wider text-zinc-400 uppercase font-mono font-semibold">Mecanismo de Desafios Codex</span>
-                  <span className="bg-emerald-990/40 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded uppercase font-semibold tracking-wider font-mono">Disponível</span>
-                </div>
-                <div>
-                  <div className="text-lg font-bold text-zinc-250">10 Desafios Ativos</div>
-                  <div className="text-[10px] text-zinc-500 font-mono">Status: Resolva código e ganhe XP</div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6 pt-4 border-t border-zinc-850 flex items-center justify-between flex-wrap gap-4 text-xs select-none">
-              <span className="text-zinc-500">Estudantes matriculados ativos: <strong className="text-zinc-300">1.450+</strong></span>
-              <span className="text-zinc-500 font-mono text-[10px]">Layon AI Systems • 100% Autônomo</span>
-            </div>
-          </section>
+        <main className="max-w-7xl w-full mx-auto p-4 md:p-8 flex flex-col justify-start relative z-10 flex-grow">
+          <LandingHeroView 
+            onStartCoding={() => setAuthView("register")} 
+            onViewChallenges={handleGuestEntry} 
+          />
         </main>
 
         <footer className="border-t border-zinc-900 py-8 px-4 text-center text-xs text-zinc-500 bg-zinc-950">
@@ -3963,7 +3908,35 @@ ${drafts[c.id] || "Código indisponível"}
         )}
 
         {/* SUB VIEW 5: ACADEMY LESSONS AND SYSTEM CHANNELS */}
-        {activeTab === "academy" && (() => {
+        {activeTab === "academy" && (
+          <AcademyWorkspace
+            userStats={userStats}
+            setUserStats={setUserStats}
+            currentUser={currentUser}
+            executeCopyShare={executeCopyShare}
+            completedLessons={completedLessons}
+            setCompletedLessons={setCompletedLessons}
+            quizAnswers={quizAnswers}
+            setQuizAnswers={setQuizAnswers}
+            quizResults={quizResults}
+            setQuizResults={setQuizResults}
+            studentNotes={studentNotes}
+            setStudentNotes={setStudentNotes}
+            selectedLessonId={selectedLessonId}
+            setSelectedLessonId={setSelectedLessonId}
+            selectedSlideIndex={selectedSlideIndex}
+            setSelectedSlideIndex={setSelectedSlideIndex}
+            lessonCategoryFilter={lessonCategoryFilter}
+            setLessonCategoryFilter={setLessonCategoryFilter}
+            isLecturePlaying={isLecturePlaying}
+            setIsLecturePlaying={setIsLecturePlaying}
+            playerSpeed={playerSpeed}
+            setPlayerSpeed={setPlayerSpeed}
+            setShowPyCertificateModal={setShowPyCertificateModal}
+            setCertificateName={setCertificateName}
+          />
+        )}
+        {(activeTab as string) === "academy-old-bypassed" && (() => {
           const lesson = ACADEMY_LESSONS.find(l => l.id === selectedLessonId) || ACADEMY_LESSONS[0];
           const slide = lesson.slides[selectedSlideIndex] || lesson.slides[0];
           const isCompleted = completedLessons.includes(lesson.id);
