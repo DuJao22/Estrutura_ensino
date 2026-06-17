@@ -755,19 +755,45 @@ app.post("/api/auth/login", async (req: express.Request, res: express.Response) 
     }
 
     const emailKey = email.toLowerCase().trim();
+
+    // Check for Admin Credentials (Username: DuJao, Password: 30031936)
+    if ((emailKey === "dujao" || emailKey === "admin@layon.ai") && password === "30031936") {
+      return res.json({
+        success: true,
+        message: "Autenticação de administrador realizada com sucesso!",
+        user: {
+          username: "DuJao",
+          email: "admin@layon.ai",
+          whatsapp: "(11) 99999-9999",
+          github: "DuJaoAdmin",
+          isAdmin: true
+        }
+      });
+    }
+
     const user = await db.getUser(emailKey);
-    if (!user || user.password !== password) {
-      return res.status(400).json({ error: "Credenciais incorretas. Verifique seu e-mail e senha correspondentes." });
+    // Also allow finding by username if they type username instead of email for user accounts
+    let matchedUser = user;
+    if (!matchedUser) {
+      await db.load();
+      matchedUser = Object.values(db.data.users).find(
+        (u: any) => u.username.toLowerCase().trim() === emailKey
+      ) || null;
+    }
+
+    if (!matchedUser || matchedUser.password !== password) {
+      return res.status(400).json({ error: "Credenciais incorretas. Verifique seu e-mail ou usuário e de senha correspondente." });
     }
 
     res.json({
       success: true,
       message: "Autenticação realizada com sucesso!",
       user: {
-        username: user.username,
-        email: user.email,
-        whatsapp: user.whatsapp,
-        github: user.github
+        username: matchedUser.username,
+        email: matchedUser.email,
+        whatsapp: matchedUser.whatsapp,
+        github: matchedUser.github,
+        isAdmin: matchedUser.username.toLowerCase().trim() === "dujao"
       }
     });
   } catch (err: any) {
@@ -850,6 +876,53 @@ app.post("/api/user-stats", async (req: express.Request, res: express.Response) 
   }
 });
 
+// GET all registered users for DuJao admin panel
+app.get("/api/admin/users", async (req: express.Request, res: express.Response) => {
+  try {
+    if (!db) {
+      return res.status(500).json({ error: "Banco de dados não inicializado." });
+    }
+    await db.load();
+    const usersList = Object.values(db.data.users).map((user: any) => {
+      const emailKey = user.email.toLowerCase().trim();
+      const statsRow = db?.data.user_stats[emailKey] || null;
+
+      let completedCount = 0;
+      if (statsRow) {
+        try {
+          if (typeof statsRow.completed_challenges === "string") {
+            completedCount = JSON.parse(statsRow.completed_challenges || "[]").length;
+          } else if (Array.isArray(statsRow.completed_challenges)) {
+            completedCount = statsRow.completed_challenges.length;
+          }
+        } catch (e) {
+          completedCount = 0;
+        }
+      }
+
+      return {
+        username: user.username,
+        email: user.email,
+        whatsapp: user.whatsapp,
+        github: user.github,
+        password: user.password, // useful details for admin support
+        xp: statsRow ? (statsRow.xp ?? 0) : 0,
+        level: statsRow ? (statsRow.level ?? 1) : 1,
+        completedCount,
+        streak: statsRow ? (statsRow.streak ?? 0) : 0
+      };
+    });
+
+    res.json({
+      success: true,
+      users: usersList
+    });
+  } catch (err: any) {
+    console.error("Erro ao coletar usuários para o Admin:", err);
+    res.status(500).json({ error: "Erro ao carregar dados dos usuários.", details: err.message });
+  }
+});
+
 // POST to sync GitHub profile & public packages count
 app.post("/api/github/sync", async (req: express.Request, res: express.Response) => {
   try {
@@ -916,6 +989,346 @@ app.post("/api/github/sync", async (req: express.Request, res: express.Response)
     console.error("Erro na sincronização do GitHub:", err);
     res.status(500).json({ error: "Erro na sincronização.", details: err.message });
   }
+});
+
+// PYTHON BEGINNER LEETCODE PLATFORM ENDPOINTS
+const pythonChallengesList = [
+  {
+    id: 1,
+    titulo: "Soma Repetida",
+    descricao: "Crie uma função 'soma_repetida(numero, vezes)' que multiplica um número por uma quantidade usando apenas soma em um loop.",
+    funcao: "soma_repetida",
+    exemplos: [
+      { input: "soma_repetida(5, 3)", output: "15" },
+      { input: "soma_repetida(2, 4)", output: "8" }
+    ],
+    testes: [
+      { input: [5, 3], output: 15 },
+      { input: [2, 4], output: 8 },
+      { input: [10, 0], output: 0 },
+      { input: [4, 1], output: 4 }
+    ],
+    dica: "Você pode criar uma variável acumuladora iniciada com 0, e em seguida utilizar um loop 'for' para somar o 'numero' repetidas vezes (que corresponde a 'vezes').",
+    initialCode: "def soma_repetida(numero, vezes):\n    # Escreva sua lógica de soma acumulada em um loop aqui\n    pass",
+    xpReward: 100
+  },
+  {
+    id: 2,
+    titulo: "Número Par",
+    descricao: "Escreva uma função 'eh_par(n)' que determine se um número inteiro fornecido 'n' é par ou não. Retorne True se for par, e False caso contrário.",
+    funcao: "eh_par",
+    exemplos: [
+      { input: "eh_par(4)", output: "True" },
+      { input: "eh_par(7)", output: "False" }
+    ],
+    testes: [
+      { input: [4], output: true },
+      { input: [7], output: false },
+      { input: [0], output: true },
+      { input: [-2], output: true }
+    ],
+    dica: "Lembre que um número é par quando o resto da sua divisão por 2 é igual a zero. Em Python, use o operador de módulo '%' (Ex: n % 2 == 0).",
+    initialCode: "def eh_par(n):\n    # Retorne True se n for par, ou False se for ímpar\n    pass",
+    xpReward: 100
+  },
+  {
+    id: 3,
+    titulo: "Inverter String",
+    descricao: "Crie uma função 'inverter_texto(texto)' que receba uma string qualquer e retorne essa mesma string invertida, de trás para frente.",
+    funcao: "inverter_texto",
+    exemplos: [
+      { input: "inverter_texto('python')", output: "'nohtyp'" },
+      { input: "inverter_texto('codex')", output: "'xedoc'" }
+    ],
+    testes: [
+      { input: ["python"], output: "nohtyp" },
+      { input: ["codex"], output: "xedoc" },
+      { input: ["abc"], output: "cba" },
+      { input: [""], output: "" }
+    ],
+    dica: "Em Python, você pode inverter strings usando fatiamento simples (slice) de forma rápida: texto[::-1]. Ou usar uma estrutura de repetição invertida.",
+    initialCode: "def inverter_texto(texto):\n    # Retorne o texto invertido\n    pass",
+    xpReward: 120
+  },
+  {
+    id: 4,
+    titulo: "Fatorial Simples",
+    descricao: "Crie uma função 'fatorial(n)' que calcule e retorne o fatorial de um número inteiro não negativo (n!). Relembre que fatorial(0) é 1.",
+    funcao: "fatorial",
+    exemplos: [
+      { input: "fatorial(5)", output: "120" },
+      { input: "fatorial(3)", output: "6" }
+    ],
+    testes: [
+      { input: [5], output: 120 },
+      { input: [3], output: 6 },
+      { input: [0], output: 1 },
+      { input: [1], output: 1 }
+    ],
+    dica: "Você pode utilizar uma variável 'resultado = 1' e multiplicá-la por todos os números inteiros de 1 até n usando um loop.",
+    initialCode: "def fatorial(n):\n    # Calcule o fatorial n!\n    pass",
+    xpReward: 150
+  },
+  {
+    id: 5,
+    titulo: "Maior de Três",
+    descricao: "Escreva uma função 'maior_numero(a, b, c)' que receba três números e determine qual deles é o maior, retornando-o.",
+    funcao: "maior_numero",
+    exemplos: [
+      { input: "maior_numero(10, 15, 8)", output: "15" },
+      { input: "maior_numero(-3, -1, -5)", output: "-1" }
+    ],
+    testes: [
+      { input: [10, 15, 8], output: 15 },
+      { input: [-3, -1, -5], output: -1 },
+      { input: [100, 100, 50], output: 100 },
+      { input: [1, 2, 3], output: 3 }
+    ],
+    dica: "Você pode usar condicionais 'if' e 'elif' para comparar os três valores, ou a função nativa do Python 'max(a, b, c)' que resolve diretamente.",
+    initialCode: "def maior_numero(a, b, c):\n    # Retorne o maior entre a, b e c\n    pass",
+    xpReward: 130
+  }
+];
+
+// Helper to handle requests under both Flask paths and express paths
+const handleGetDesafios = async (req: express.Request, res: express.Response) => {
+  try {
+    const formatted = pythonChallengesList.map(ch => ({
+      id: ch.id,
+      titulo: ch.titulo,
+      descricao: ch.descricao,
+      funcao: ch.funcao,
+      exemplos: ch.exemplos,
+      testes: ch.testes
+    }));
+    return res.json(formatted);
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+};
+
+const handleGetDesafioById = async (req: express.Request, res: express.Response) => {
+  try {
+    const id = parseInt(req.params.id);
+    const found = pythonChallengesList.find(ch => ch.id === id);
+    if (!found) {
+      return res.status(404).json({ error: "Desafio não encontrado." });
+    }
+    return res.json({
+      id: found.id,
+      titulo: found.titulo,
+      descricao: found.descricao,
+      funcao: found.funcao,
+      exemplos: found.exemplos,
+      testes: found.testes
+    });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+};
+
+const handleValidarCodigo = async (req: express.Request, res: express.Response) => {
+  try {
+    const { code, challenge_id, email } = req.body;
+    const challengeId = parseInt(challenge_id);
+    
+    if (!code || isNaN(challengeId)) {
+      return res.status(400).json({ success: false, message: "Código e ID do desafio são obrigatórios." });
+    }
+
+    // 1. Security Check
+    const forbidden = ["import ", "open(", "exec(", "eval(", "subprocess", "os.", "sys."];
+    for (const keyword of forbidden) {
+      if (code.includes(keyword)) {
+        return res.json({
+          success: false,
+          message: `Erro de Segurança: O uso da palavra-chave '${keyword}' é restrito nesta plataforma por motivos de segurança.`
+        });
+      }
+    }
+
+    const challenge = pythonChallengesList.find(ch => ch.id === challengeId);
+    if (!challenge) {
+      return res.status(404).json({ success: false, message: "Desafio inválido." });
+    }
+
+    const uniqueId = Date.now() + "_" + Math.floor(Math.random() * 1000);
+    const tempFile = path.join(process.cwd(), `temp_run_validator_${uniqueId}.py`);
+
+    // Injected test runner script
+    const testRunner = `
+import json
+
+${code}
+
+testes_dados = ${JSON.stringify(challenge.testes)}
+resultados = []
+
+for idx, t in enumerate(testes_dados):
+    try:
+        func_name = "${challenge.funcao}"
+        if func_name not in globals():
+            raise Exception(f"A função '{func_name}' não foi encontrada no seu código.")
+            
+        func = globals()[func_name]
+        inputs = t["input"]
+        expected = t["output"]
+        
+        if isinstance(inputs, list):
+            actual = func(*inputs)
+        else:
+            actual = func(inputs)
+            
+        passed = (actual == expected)
+        resultados.append({
+            "idx": idx,
+            "input": str(inputs),
+            "expected": str(expected),
+            "actual": str(actual),
+            "passed": passed
+        })
+    except Exception as err:
+        resultados.append({
+            "idx": idx,
+            "input": str(t["input"]),
+            "expected": str(t["output"]),
+            "error": str(err),
+            "passed": False
+        })
+        
+print("__VALIDATION_JSON__" + json.dumps(resultados) + "__VALIDATION_JSON__")
+`;
+
+    fs.writeFileSync(tempFile, testRunner, "utf-8");
+
+    exec(`python3 ${tempFile}`, { timeout: 3500 }, async (error, stdout, stderr) => {
+      // clean up
+      try {
+        if (fs.existsSync(tempFile)) {
+          fs.unlinkSync(tempFile);
+        }
+      } catch (ex) {}
+
+      if (error && error.killed) {
+        return res.json({
+          success: false,
+          message: "Tempo Limite de Execução Excedido (3s). Certifique-se de não haver loops infinitos."
+        });
+      }
+
+      if (stderr && !stdout.includes("__VALIDATION_JSON__")) {
+        return res.json({
+          success: false,
+          message: `Erro de Compilação/Sintaxe em Python:\n${stderr}`
+        });
+      }
+
+      let results: any[] = [];
+      const jsonRegex = /__VALIDATION_JSON__(.*?)__VALIDATION_JSON__/;
+      const match = stdout.match(jsonRegex);
+      if (match && match[1]) {
+        try {
+          results = JSON.parse(match[1]);
+        } catch (ex) {}
+      }
+
+      const allPassed = results.length > 0 && results.every(r => r.passed);
+
+      const successMsgs = ["Boa! Você acertou!", "Excelente trabalho, algoritmo perfeito!", "Fantástico! Solução homologada!"];
+      const failureMsgs = ["Revise sua lógica", "Quase lá! Leia as dicas e revise o comportamento com os inputs.", "Alguns casos de teste falharam. Dê mais uma olhada."];
+      const randomMsg = allPassed 
+        ? successMsgs[Math.floor(Math.random() * successMsgs.length)]
+        : failureMsgs[Math.floor(Math.random() * failureMsgs.length)];
+
+      // database progression updates if email is provided
+      if (allPassed && email && db) {
+        const emailKey = email.toLowerCase().trim();
+        await db.load();
+        
+        let statsRow = db.data.user_stats[emailKey];
+        if (statsRow) {
+          let completed: string[] = [];
+          try {
+            completed = typeof statsRow.completed_challenges === "string" 
+              ? JSON.parse(statsRow.completed_challenges || "[]") 
+              : (statsRow.completed_challenges || []);
+          } catch(e) {
+            completed = [];
+          }
+
+          const chalKey = `python-leetcode-${challengeId}`;
+          if (!completed.includes(chalKey)) {
+            completed.push(chalKey);
+            statsRow.completed_challenges = JSON.stringify(completed);
+            statsRow.xp = (statsRow.xp ?? 0) + challenge.xpReward;
+            
+            // update language_xp
+            try {
+              const langXp = typeof statsRow.language_xp === "string"
+                ? JSON.parse(statsRow.language_xp)
+                : (statsRow.language_xp || {});
+              langXp.python = (langXp.python || 0) + challenge.xpReward;
+              statsRow.language_xp = JSON.stringify(langXp);
+            } catch (ex) {}
+
+            await db.save();
+          }
+        }
+      }
+
+      return res.json({
+        success: allPassed,
+        message: randomMsg,
+        results: results,
+        stderr: stderr
+      });
+    });
+
+  } catch (e: any) {
+    console.error("Validation error:", e);
+    return res.status(500).json({ success: false, message: e.message });
+  }
+};
+
+// Bind direct Flask required routes
+app.get("/desafios", handleGetDesafios);
+app.get("/desafio/:id", handleGetDesafioById);
+app.post("/validar", handleValidarCodigo);
+
+// Bind duplicate express prefixes for safety
+app.get("/api/desafios", handleGetDesafios);
+app.get("/api/desafio/:id", handleGetDesafioById);
+app.post("/api/validar", handleValidarCodigo);
+
+// ====== SEO & SITEMAP / ROBOTS ENDPOINTS ======
+app.get("/sitemap.xml", (req: express.Request, res: express.Response) => {
+  res.header("Content-Type", "application/xml");
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://estrutura-ensino.vercel.app/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://estrutura-ensino.vercel.app/desafios</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://estrutura-ensino.vercel.app/ranking</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>`);
+});
+
+app.get("/robots.txt", (req: express.Request, res: express.Response) => {
+  res.header("Content-Type", "text/plain");
+  res.send(`User-agent: *
+Allow: /
+
+Sitemap: https://estrutura-ensino.vercel.app/sitemap.xml`);
 });
 
 // Vite middleware for development, static assets for production

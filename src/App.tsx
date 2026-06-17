@@ -4,7 +4,8 @@ import {
   Award, Globe, Bot, Flame, Zap, FileCode, CheckCircle2, XCircle,
   Trophy, BarChart3, Github, Share2, Send, Sparkles, BookOpen,
   ChevronRight, RefreshCw, Search, Code, GraduationCap, Info, HelpCircle, Compass, Play,
-  ShieldCheck, Lock, Unlock, ThumbsUp, MessageSquare, Plus, Check
+  ShieldCheck, Lock, Unlock, ThumbsUp, MessageSquare, Plus, Check, Users,
+  Terminal, ArrowRight, Lightbulb
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -16,6 +17,7 @@ import Markdown from "react-markdown";
 import { Challenge, Badge, HistoryEntry, UserStats, LeaderboardEntry, GeneratedBot } from "./types";
 import { AVAILABLE_CHALLENGES, AVAILABLE_BADGES, INITIAL_LEADERBOARD } from "./challengesData";
 import { ACADEMY_LESSONS, INITIAL_FORUM_POSTS, AcademyLesson, CommunityPost } from "./academyData";
+import { LandingHeroView, AboutView, GuestLockView, LayonBrandLogo } from "./components/SEOStructure";
 
 export default function App() {
   // User Authentication State
@@ -24,6 +26,7 @@ export default function App() {
     email: string;
     whatsapp: string;
     github?: string;
+    isAdmin?: boolean;
   } | null>(() => {
     const saved = localStorage.getItem("codex_logged_in_user");
     if (saved) {
@@ -36,6 +39,7 @@ export default function App() {
 
   // Flow controllers for Landing Page & Authentication
   const [authView, setAuthView] = useState<"landing" | "login" | "register">("landing");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [regUsername, setRegUsername] = useState("");
@@ -155,8 +159,108 @@ export default function App() {
     localStorage.setItem("codex_logged_in_user", JSON.stringify(guestUser));
   };
 
-  // Tabs: 'challenges' | 'generator' | 'github' | 'metrics' | 'leaderboard' | 'portfolio' | 'academy' | 'community'
-  const [activeTab, setActiveTab] = useState<"challenges" | "generator" | "github" | "metrics" | "leaderboard" | "portfolio" | "academy" | "community">("challenges");
+  // Tabs: 'inicio' | 'sobre' | 'challenges' | 'python-leetcode' | 'generator' | 'github' | 'metrics' | 'leaderboard' | 'portfolio' | 'academy' | 'community' | 'admin'
+  const [activeTab, setActiveTab] = useState<"inicio" | "sobre" | "challenges" | "python-leetcode" | "generator" | "github" | "metrics" | "leaderboard" | "portfolio" | "academy" | "community" | "admin">("inicio");
+
+  // ====== FRIENDLY SEO URL ROUTE SYNCHRONIZER ======
+  useEffect(() => {
+    const handleUrlSync = () => {
+      const path = window.location.pathname;
+      const hash = window.location.hash;
+      const uri = (path + hash).toLowerCase();
+
+      if (uri.includes("desafios/soma-repetida") || uri.includes("soma-repetida")) {
+        setActiveTab("python-leetcode");
+        setSelectedPythonId(1);
+      } else if (uri.includes("desafios") || uri.includes("python-leetcode")) {
+        setActiveTab("python-leetcode");
+      } else if (uri.includes("trilhas") || uri.includes("academy")) {
+        setActiveTab("academy");
+      } else if (uri.includes("ranking") || uri.includes("leaderboard")) {
+        setActiveTab("leaderboard");
+      } else if (uri.includes("sobre")) {
+        setActiveTab("sobre");
+      } else {
+        // default home
+        setActiveTab("inicio");
+      }
+    };
+
+    // Run on initial load
+    handleUrlSync();
+
+    // Attach native history and anchor watchers
+    window.addEventListener("popstate", handleUrlSync);
+    window.addEventListener("hashchange", handleUrlSync);
+
+    return () => {
+      window.removeEventListener("popstate", handleUrlSync);
+      window.removeEventListener("hashchange", handleUrlSync);
+    };
+  }, []);
+
+  const navigateToTab = (tab: any, pathStr: string) => {
+    setActiveTab(tab);
+    window.history.pushState(null, "", pathStr);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+
+  // --- Python LeetCode Arena States ---
+  const [pythonChallenges, setPythonChallenges] = useState<any[]>([]);
+  const [selectedPythonId, setSelectedPythonId] = useState<number>(1);
+  const [isPythonLoading, setIsPythonLoading] = useState<boolean>(false);
+  const [pythonDrafts, setPythonDrafts] = useState<Record<number, string>>({});
+  const [isPythonValidating, setIsPythonValidating] = useState<boolean>(false);
+  const [isPythonRunningMock, setIsPythonRunningMock] = useState<boolean>(false);
+  const [pythonValidationResult, setPythonValidationResult] = useState<{
+    success?: boolean;
+    message?: string;
+    results?: any[];
+    stdout?: string;
+    stderr?: string;
+  } | null>(null);
+  const [pythonClueOpen, setPythonClueOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const fetchPythonChallenges = async () => {
+      setIsPythonLoading(true);
+      try {
+        const res = await fetch("/api/desafios");
+        if (res.ok) {
+          const data = await res.json();
+          setPythonChallenges(data);
+          
+          // Seed pythonDrafts with initial codes if empty
+          const draftsMap: Record<number, string> = {};
+          data.forEach((ch: any) => {
+            const seedCode = ch.id === 1 ? "def soma_repetida(numero, vezes):\n    # Escreva sua lógica de soma acumulada em um loop aqui\n    pass" :
+                             ch.id === 2 ? "def eh_par(n):\n    # Retorne True se n for par, ou False se for ímpar\n    pass" :
+                             ch.id === 3 ? "def inverter_texto(texto):\n    # Retorne o texto invertido\n    pass" :
+                             ch.id === 4 ? "def fatorial(n):\n    # Calcule o fatorial n!\n    pass" :
+                             "def maior_numero(a, b, c):\n    # Retorne o maior entre a, b e c\n    pass";
+            draftsMap[ch.id] = seedCode;
+          });
+          setPythonDrafts(prev => {
+            const merged = { ...draftsMap };
+            // overlay any saved local edits if present
+            try {
+              const savedList = localStorage.getItem("codex_python_drafts");
+              if (savedList) {
+                Object.assign(merged, JSON.parse(savedList));
+              }
+            } catch (ex) {}
+            return merged;
+          });
+        }
+      } catch (e) {
+        console.error("Error loading python challenges:", e);
+      } finally {
+        setIsPythonLoading(false);
+      }
+    };
+    fetchPythonChallenges();
+  }, []);
 
   // GitHub States
   const [githubProfile, setGithubProfile] = useState<{
@@ -168,6 +272,42 @@ export default function App() {
   } | null>(null);
   const [isSyncingGithub, setIsSyncingGithub] = useState<boolean>(false);
   const [githubSyncError, setGithubSyncError] = useState<string | null>(null);
+
+  // Admin panel states
+  const [adminUsers, setAdminUsers] = useState<any[]>([]);
+  const [isAdminLoading, setIsAdminLoading] = useState<boolean>(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [adminSearchQuery, setAdminSearchQuery] = useState<string>("");
+  const [adminSortField, setAdminSortField] = useState<"username" | "xp" | "level" | "completedCount">("xp");
+  const [adminSortDirection, setAdminSortDirection] = useState<"asc" | "desc">("desc");
+
+  // Fetch users when on admin tab
+  useEffect(() => {
+    if (activeTab === "admin" && currentUser && (currentUser.isAdmin || currentUser.username.toLowerCase() === "dujao")) {
+      const fetchAdminUsers = async () => {
+        setIsAdminLoading(true);
+        setAdminError(null);
+        try {
+          const res = await fetch("/api/admin/users");
+          if (!res.ok) {
+            throw new Error("Não foi possível carregar os usuários cadastrados.");
+          }
+          const data = await res.json();
+          if (data.success) {
+            setAdminUsers(data.users || []);
+          } else {
+            throw new Error(data.error || "Falha na resposta do servidor.");
+          }
+        } catch (err: any) {
+          setAdminError(err.message || "Erro desconhecido ao carregar usuários.");
+        } finally {
+          setIsAdminLoading(false);
+        }
+      };
+      
+      fetchAdminUsers();
+    }
+  }, [activeTab, currentUser]);
 
   // Bot Generator states
   const [botPrompt, setBotPrompt] = useState<string>("");
@@ -1079,6 +1219,178 @@ ${drafts[c.id] || "Código indisponível"}
 `).join("\n")}
 `;
 
+  const renderPersistentHeader = () => {
+    return (
+      <header className="sticky top-0 z-40 w-full bg-zinc-950/85 backdrop-blur-md border-b border-zinc-900/60 px-4 md:px-8 py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          {/* Logo Brand left */}
+          <div 
+            onClick={() => navigateToTab("inicio", "/")}
+            className="flex items-center gap-2.5 cursor-pointer select-none"
+          >
+            <LayonBrandLogo className="h-9 w-9 filter drop-shadow-[0_0_8px_rgba(59,130,246,0.3)] animate-pulse" />
+            <div>
+              <h1 className="text-sm font-extrabold tracking-tight text-white leading-none flex items-center">
+                <span>Layon</span>
+                <span className="bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent ml-0.5 font-black uppercase">AI</span>
+                <span className="text-[9px] text-blue-400 font-mono tracking-widest uppercase font-bold ml-1.5 opacity-90">SYSTEMS</span>
+              </h1>
+              <span className="text-[8px] text-zinc-400 font-mono tracking-wider block font-bold leading-none mt-1">
+                DESAFIE. APRENDA. EVOLUA.
+              </span>
+            </div>
+          </div>
+
+          {/* Central menu navigation - Desktop */}
+          <div className="hidden md:flex items-center gap-6 text-xs font-semibold">
+            <button 
+              onClick={() => navigateToTab("inicio", "/")}
+              className={`transition relative py-1 ${activeTab === "inicio" ? "text-emerald-400 font-bold" : "text-zinc-405 hover:text-white"}`}
+            >
+              Início
+              {activeTab === "inicio" && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-emerald-400 rounded" />}
+            </button>
+            <button 
+              onClick={() => navigateToTab("python-leetcode", "/desafios")}
+              className={`transition relative py-1 ${activeTab === "python-leetcode" || activeTab === "challenges" ? "text-emerald-400 font-bold" : "text-zinc-405 hover:text-white"}`}
+            >
+              Desafios
+              {(activeTab === "python-leetcode" || activeTab === "challenges") && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-emerald-400 rounded" />}
+            </button>
+            <button 
+              onClick={() => navigateToTab("academy", "/trilhas")}
+              className={`transition relative py-1 ${activeTab === "academy" ? "text-emerald-400 font-bold" : "text-zinc-450 hover:text-white"}`}
+            >
+              Trilhas
+              {activeTab === "academy" && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-emerald-400 rounded" />}
+            </button>
+            <button 
+              onClick={() => navigateToTab("leaderboard", "/ranking")}
+              className={`transition relative py-1 ${activeTab === "leaderboard" ? "text-emerald-400 font-bold" : "text-zinc-450 hover:text-white"}`}
+            >
+              Ranking
+              {activeTab === "leaderboard" && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-emerald-400 rounded" />}
+            </button>
+            <button 
+              onClick={() => navigateToTab("sobre", "/sobre")}
+              className={`transition relative py-1 ${activeTab === "sobre" ? "text-emerald-400 font-bold" : "text-zinc-450 hover:text-white"}`}
+            >
+              Sobre
+              {activeTab === "sobre" && <span className="absolute bottom-0 left-0 w-full h-[2px] bg-emerald-400 rounded" />}
+            </button>
+          </div>
+
+          {/* Right Actions Block */}
+          <div className="flex items-center gap-3">
+            {!currentUser ? (
+              <>
+                <button
+                  onClick={() => setAuthView("login")}
+                  className="text-zinc-400 hover:text-white font-semibold text-xs px-3 py-2 transition"
+                >
+                  Entrar
+                </button>
+                <button
+                  onClick={() => setAuthView("register")}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold px-4 py-2 rounded-lg text-xs transition shadow-md shadow-emerald-500/10"
+                >
+                  Começar grátis
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center gap-2">
+                <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-1.5 px-3 flex items-center gap-2 text-[11px] font-bold text-zinc-350">
+                  <span className="text-emerald-400 font-mono">Nív {userStats.level}</span>
+                  <span className="text-zinc-650">|</span>
+                  <span>@{currentUser.username}</span>
+                </div>
+                <button 
+                  onClick={handleLogout}
+                  className="bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white hover:bg-red-950/20 hover:border-red-500/30 text-[10px] font-bold px-2.5 py-2 border border-zinc-805 rounded-lg transition"
+                >
+                  Sair
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Burger Menu Toggle Button */}
+            <button 
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden text-zinc-400 hover:text-white p-1"
+            >
+              <span className="sr-only">Menu</span>
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu dropdown */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden mt-3 pt-3 border-t border-zinc-900 flex flex-col gap-2.5 text-xs font-semibold select-none">
+            <button 
+              onClick={() => { navigateToTab("inicio", "/"); setIsMobileMenuOpen(false); }}
+              className={`text-left py-2 px-3 rounded-lg ${activeTab === "inicio" ? "bg-emerald-500/10 text-emerald-400" : "text-zinc-400 hover:text-white"}`}
+            >
+              Início
+            </button>
+            <button 
+              onClick={() => { navigateToTab("python-leetcode", "/desafios"); setIsMobileMenuOpen(false); }}
+              className={`text-left py-2 px-3 rounded-lg ${activeTab === "python-leetcode" || activeTab === "challenges" ? "bg-emerald-500/10 text-emerald-400" : "text-zinc-400 hover:text-white"}`}
+            >
+              Desafios
+            </button>
+            <button 
+              onClick={() => { navigateToTab("academy", "/trilhas"); setIsMobileMenuOpen(false); }}
+              className={`text-left py-2 px-3 rounded-lg ${activeTab === "academy" ? "bg-emerald-500/10 text-emerald-400" : "text-zinc-400 hover:text-white"}`}
+            >
+              Trilhas
+            </button>
+            <button 
+              onClick={() => { navigateToTab("leaderboard", "/ranking"); setIsMobileMenuOpen(false); }}
+              className={`text-left py-2 px-3 rounded-lg ${activeTab === "leaderboard" ? "bg-emerald-500/10 text-emerald-400" : "text-zinc-400 hover:text-white"}`}
+            >
+              Ranking
+            </button>
+            <button 
+              onClick={() => { navigateToTab("sobre", "/sobre"); setIsMobileMenuOpen(false); }}
+              className={`text-left py-2 px-3 rounded-lg ${activeTab === "sobre" ? "bg-emerald-500/10 text-emerald-400" : "text-zinc-400 hover:text-white"}`}
+            >
+              Sobre
+            </button>
+          </div>
+        )}
+      </header>
+    );
+  };
+
+  const isStudentTab = activeTab !== "inicio" && activeTab !== "sobre";
+  if (!currentUser && isStudentTab) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-zinc-950 relative overflow-x-hidden">
+        {/* Glow decoration */}
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none -translate-y-1/2" />
+        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-violet-500/5 rounded-full blur-[100px] pointer-events-none translate-y-1/2" />
+
+        {/* Persistent Premium Header */}
+        {renderPersistentHeader()}
+
+        <main className="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 flex flex-col justify-center">
+          <GuestLockView 
+            onGuestLogin={handleGuestEntry} 
+            onSignUp={() => setAuthView("register")} 
+            onLogIn={() => setAuthView("login")} 
+          />
+        </main>
+        
+        <footer className="border-t border-zinc-900 py-8 px-4 text-center text-xs text-zinc-500 bg-zinc-950">
+          <p>© 2026 Layon AI Systems. Todos os direitos reservados. Projetado para mini SaaS e autonomia financeira sob inteligência artificial.</p>
+        </footer>
+      </div>
+    );
+  }
+
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-zinc-950 relative overflow-x-hidden">
@@ -1089,16 +1401,16 @@ ${drafts[c.id] || "Código indisponível"}
         {/* Top Floating Glass Header of Landing */}
         <header className="border-b border-zinc-900/60 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-50 px-4 md:px-8 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-gradient-to-tr from-emerald-500 to-teal-500 h-9 w-9 rounded-xl flex items-center justify-center text-lg font-bold shadow-md shadow-emerald-500/20 select-none">
-                🤖
-              </div>
+            <div onClick={() => navigateToTab("inicio", "/")} className="flex items-center gap-2.5 cursor-pointer select-none">
+              <LayonBrandLogo className="h-9 w-9 filter drop-shadow-[0_0_8px_rgba(59,130,246,0.3)] animate-pulse" />
               <div>
-                <h1 className="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-emerald-400 bg-clip-text text-transparent">
-                  Layon AI Systems
+                <h1 className="text-sm font-extrabold tracking-tight text-white leading-none flex items-center">
+                  <span>Layon</span>
+                  <span className="bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent ml-0.5 font-black uppercase">AI</span>
+                  <span className="text-[9px] text-blue-400 font-mono tracking-widest uppercase font-bold ml-1.5 opacity-90">SYSTEMS</span>
                 </h1>
-                <span className="text-[9px] text-emerald-400 uppercase font-semibold tracking-wider font-mono block">
-                  SISTEMAS AUTÔNOMOS, MINI SAAS & RENDA
+                <span className="text-[8px] text-zinc-400 font-mono tracking-wider block font-bold leading-none mt-1">
+                  DESAFIE. APRENDA. EVOLUA.
                 </span>
               </div>
             </div>
@@ -1476,118 +1788,71 @@ ${drafts[c.id] || "Código indisponível"}
         )}
       </AnimatePresence>
 
-      {/* MAIN TOP HUD GLASS */}
-      <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900/80 px-4 md:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          
-          {/* Logo Title Layout */}
-          <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-tr from-emerald-500 to-teal-500 h-10 w-10 rounded-xl flex items-center justify-center text-xl font-bold shadow-md shadow-emerald-500/20 select-none">
-              🤖
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-emerald-400 bg-clip-text text-transparent">
-                Layon AI Systems
-              </h1>
-              <span className="text-[10px] text-emerald-400 uppercase font-semibold tracking-wider font-mono">
-                SISTEMAS AUTÔNOMOS, MINI SAAS & RENDA
-              </span>
-            </div>
-          </div>
+      {/* PERSISTENT BRAND HEADER */}
+      {renderPersistentHeader()}
 
-          {/* Gamification Stats HUD Pane */}
-          <div className="flex flex-wrap items-center gap-4 lg:gap-6 bg-zinc-900/40 border border-zinc-800 rounded-2xl p-3 px-4 shadow-inner max-w-full lg:max-w-none justify-between lg:justify-start">
-            
-            {/* Level Orb */}
+      {/* GAMIFICATION STATS HUD - Only visible on student tabs when logged in */}
+      {activeTab !== "inicio" && activeTab !== "sobre" && currentUser && (
+        <div className="bg-zinc-950 border-b border-zinc-900 w-full border-zinc-900/60 px-4 md:px-8 py-3 relative z-30 select-none">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Level & XP progress */}
             <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 flex items-center justify-center rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 text-zinc-950 font-bold text-sm shadow">
+              <div className="relative h-9 w-9 flex items-center justify-center rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 text-zinc-950 font-extrabold text-xs shadow">
                 NÍV {userStats.level}
               </div>
-              <div className="w-28 md:w-36">
-                <div className="flex justify-between text-[11px] mb-1">
+              <div className="w-28 md:w-36 overflow-hidden">
+                <div className="flex justify-between text-[10px] mb-1">
                   <span className="text-zinc-400 font-mono">{userStats.xp} XP</span>
                   <span className="text-zinc-500 font-mono">{(userStats.level * 500)} XP</span>
                 </div>
-                <div className="h-2 bg-zinc-950 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-zinc-900 rounded-full overflow-hidden">
                   <div 
-                    className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                    className="bg-emerald-500 h-full rounded-full transition-all duration-300"
                     style={{ width: `${levelProgressPercent}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Vertical Separator */}
-            <div className="hidden sm:block h-8 w-px bg-zinc-800" />
-
-            {/* Streak count indicator */}
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-orange-950/40 border border-orange-500/15 flex items-center justify-center text-lg shadow-sm animate-pulse">
-                🔥
+            {/* Quick badges indicators */}
+            <div className="flex items-center gap-4 text-xs font-medium flex-wrap">
+              <div className="flex items-center gap-1.5 text-orange-400">
+                <span>🔥</span>
+                <span>{userStats.streak} dias ativos</span>
               </div>
-              <div>
-                <div className="text-[10px] text-zinc-400">Streak Diário</div>
-                <div className="text-xs font-bold text-orange-400">{userStats.streak} dias ativos</div>
+              <span className="text-zinc-800 hidden sm:inline">|</span>
+              <div className="flex items-center gap-1.5 text-violet-400">
+                <Award size={14} />
+                <span>{userStats.badges.length}/{AVAILABLE_BADGES.length} Conquistas</span>
               </div>
-            </div>
-
-            {/* Vertical Separator */}
-            <div className="hidden sm:block h-8 w-px bg-zinc-800" />
-
-            {/* Accomplished Badge Counters */}
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-violet-950/40 border border-violet-500/20 flex items-center justify-center text-lg text-violet-400">
-                <Award size={18} />
-              </div>
-              <div>
-                <div className="text-[10px] text-zinc-400">Conquistas</div>
-                <div className="text-xs font-bold text-violet-400 font-mono">{userStats.badges.length}/{AVAILABLE_BADGES.length} desbloqueadas</div>
+              <span className="text-zinc-800 hidden sm:inline">|</span>
+              <div className="flex items-center gap-1.5 text-emerald-400">
+                <CheckCircle2 size={14} />
+                <span>{solvedCount} Desafios</span>
               </div>
             </div>
-
-            {/* Vertical Separator */}
-            <div className="hidden sm:block h-8 w-px bg-zinc-800" />
-
-            {/* Completed counts */}
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-emerald-950/40 border border-emerald-500/20 flex items-center justify-center text-emerald-450 text-lg">
-                <CheckCircle2 size={18} />
-              </div>
-              <div>
-                <div className="text-[10px] text-zinc-400">Resolvidos</div>
-                <div className="text-xs font-bold text-emerald-400 font-mono">{solvedCount} desafios</div>
-              </div>
-            </div>
-
-            {/* Vertical Separator */}
-            <div className="hidden lg:block h-8 w-px bg-zinc-800" />
-
-            {/* User Profile details display in HUD */}
-            <div className="flex items-center gap-2 bg-zinc-950/60 p-1 px-3 border border-zinc-800/80 rounded-xl">
-              <div className="h-7 w-7 rounded-lg bg-emerald-500/10 border border-emerald-400/20 flex items-center justify-center text-xs text-emerald-450">
-                <GraduationCap size={14} />
-              </div>
-              <div className="truncate max-w-[100px]">
-                <div className="text-[9px] text-zinc-400 leading-none">Estudante</div>
-                <div className="text-[11px] font-bold text-zinc-200 leading-tight">@{currentUser.username}</div>
-              </div>
-              <button 
-                onClick={handleLogout}
-                className="ml-1 h-6 px-1.5 text-[9px] bg-red-950/30 hover:bg-red-500 hover:text-white border border-red-500/30 rounded text-red-455 transition-all font-semibold uppercase font-mono"
-                title="Sair da Conta"
-              >
-                Sair
-              </button>
-            </div>
-
           </div>
         </div>
-      </header>
+      )}
 
       {/* COMPONENT NAVIGATION BAR */}
-      <nav className="border-b border-zinc-900 bg-zinc-950">
+      {activeTab !== "inicio" && activeTab !== "sobre" && (
+        <nav className="border-b border-zinc-900 bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-wrap gap-1.5 py-2">
           
+          <button
+            onClick={() => setActiveTab("python-leetcode")}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs md:text-sm font-semibold transition duration-150 ${
+              activeTab === "python-leetcode"
+                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Terminal size={15} className="text-yellow-400" />
+            <span>Python LeetCode</span>
+            <span className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-1 py-0.2 text-[8px] rounded uppercase font-bold tracking-wider">Iniciante</span>
+          </button>
+
           <button
             onClick={() => setActiveTab("challenges")}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs md:text-sm font-semibold transition duration-150 ${
@@ -1597,7 +1862,7 @@ ${drafts[c.id] || "Código indisponível"}
             }`}
           >
             <Compass size={15} />
-            <span>Desafios</span>
+            <span>Bots & Automação</span>
           </button>
 
           <button
@@ -1689,12 +1954,627 @@ ${drafts[c.id] || "Código indisponível"}
             )}
           </button>
 
+          {currentUser && (currentUser.isAdmin || currentUser.username.toLowerCase() === "dujao") && (
+            <button
+              onClick={() => setActiveTab("admin")}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs md:text-sm font-semibold transition duration-150 relative border ${
+                activeTab === "admin"
+                  ? "bg-purple-500/15 text-purple-300 border-purple-500/40 shadow-sm shadow-purple-500/10"
+                  : "bg-purple-950/20 border-purple-900/30 text-purple-400 hover:text-purple-300 hover:bg-purple-950/40"
+              }`}
+            >
+              <Users size={15} />
+              <span>Painel Admin</span>
+              <span className="bg-purple-500 text-zinc-950 px-1 py-0.2 text-[8px] rounded uppercase font-bold tracking-wider">DuJao</span>
+            </button>
+          )}
+
         </div>
       </nav>
+      )}
 
       {/* CORE FRAMEWORK WORKSPACE */}
       <main className="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 flex flex-col justify-start">
         
+        {/* SUB VIEW LANDING: HERO BLOCK */}
+        {activeTab === "inicio" && (
+          <LandingHeroView 
+            onStartCoding={() => {
+              if (currentUser) {
+                setActiveTab("python-leetcode");
+              } else {
+                setAuthView("register");
+              }
+            }} 
+            onViewChallenges={() => {
+              setActiveTab("python-leetcode");
+            }}
+          />
+        )}
+
+        {/* SUB VIEW EDITORIAL: ABOUT DETAILS */}
+        {activeTab === "sobre" && (
+          <AboutView onBackToHome={() => setActiveTab("inicio")} />
+        )}
+        
+        {/* SUB VIEW 0: PYTHON LEETCODE ARENA FOR BEGINNERS */}
+        {activeTab === "python-leetcode" && (() => {
+          const defaultPythonList = [
+            { id: 1, titulo: "Soma Repetida", descricao: "Crie uma função 'soma_repetida(numero, vezes)' que multiplica um número por uma quantidade usando apenas soma em um loop.", funcao: "soma_repetida", exemplos: [{input: "soma_repetida(5, 3)", output: "15"}, {input: "soma_repetida(2, 4)", output: "8"}], testes: [{input: [5,3], output: 15}], dica: "Crie uma variável acumuladora iniciada com 0. Depois use um loop 'for' para somar o 'numero' repetidas vezes (conforme a variável 'vezes').", initialCode: "def soma_repetida(numero, vezes):\n    # Escreva sua lógica de soma acumulada em um loop aqui\n    pass", xpReward: 100 },
+            { id: 2, titulo: "Número Par", descricao: "Escreva uma função 'eh_par(n)' que determine se um número inteiro fornecido 'n' é par ou não. Retorne True se for par, e False caso contrário.", funcao: "eh_par", exemplos: [{input: "eh_par(4)", output: "True"}, {input: "eh_par(7)", output: "False"}], testes: [{input: [4], output: true}], dica: "Lembre que um número é par quando o resto da sua divisão por 2 é igual a zero. Em Python, use o operador de módulo '%' (Ex: n % 2 == 0).", initialCode: "def eh_par(n):\n    # Retorne True se n for par, ou False se for ímpar\n    pass", xpReward: 100 },
+            { id: 3, titulo: "Inverter String", descricao: "Crie uma função 'inverter_texto(texto)' que receba uma string qualquer e retorne essa mesma string invertida, de trás para frente.", funcao: "inverter_texto", exemplos: [{input: "inverter_texto('python')", output: "'nohtyp'"}, {input: "inverter_texto('codex')", output: "'xedoc'"}], testes: [{input: ["python"], output: "nohtyp"}], dica: "Em Python, você pode inverter strings usando fatiamento simples (slice) de forma rápida: texto[::-1]. Ou usar uma estrutura de repetição.", initialCode: "def inverter_texto(texto):\n    # Retorne o texto invertido\n    pass", xpReward: 120 },
+            { id: 4, titulo: "Fatorial Simples", descricao: "Crie uma função 'fatorial(n)' que calcule e retorne o fatorial de um número inteiro não negativo (n!). Relembre que fatorial(0) é 1.", funcao: "fatorial", exemplos: [{input: "fatorial(5)", output: "120"}, {input: "fatorial(3)", output: "6"}], testes: [{input: [5], output: 120}], dica: "Você pode utilizar uma variável 'resultado = 1' e multiplicá-la por todos os números inteiros de 1 até n usando um loop.", initialCode: "def fatorial(n):\n    # Calcule o fatorial n!\n    pass", xpReward: 150 },
+            { id: 5, titulo: "Maior de Três", descricao: "Escreva uma função 'maior_numero(a, b, c)' que receba três números e determine qual deles é o maior, retornando-o.", funcao: "maior_numero", exemplos: [{input: "maior_numero(10, 15, 8)", output: "15"}, {input: "maior_numero(-3, -1, -5)", output: "-1"}], testes: [{input: [10, 15, 8], output: 15}], dica: "Você pode usar condicionais 'if' e 'elif' para comparar os três valores, ou a função nativa do Python 'max(a, b, c)' que resolve diretamente.", initialCode: "def maior_numero(a, b, c):\n    # Retorne o maior entre a, b e c\n    pass", xpReward: 130 }
+          ];
+
+          const listToUse = pythonChallenges.length > 0 ? pythonChallenges : defaultPythonList;
+          const activeCh = listToUse.find((ch: any) => ch.id === selectedPythonId) || listToUse[0];
+          const activeCode = pythonDrafts[selectedPythonId] !== undefined ? pythonDrafts[selectedPythonId] : (activeCh?.initialCode || "");
+          
+          // Count progress
+          const totalCount = listToUse.length;
+          const completedCount = listToUse.filter((ch: any) => 
+            (userStats.completedChallenges || []).includes(`python-leetcode-${ch.id}`)
+          ).length;
+          const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+          const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+            if (e.key === "Tab") {
+              e.preventDefault();
+              const start = e.currentTarget.selectionStart;
+              const end = e.currentTarget.selectionEnd;
+              const newValue = e.currentTarget.value.substring(0, start) + "    " + e.currentTarget.value.substring(end);
+              
+              setPythonDrafts(prev => {
+                const updated = { ...prev, [selectedPythonId]: newValue };
+                localStorage.setItem("codex_python_drafts", JSON.stringify(updated));
+                return updated;
+              });
+
+              setTimeout(() => {
+                const target = document.getElementById("python-editor-textarea") as HTMLTextAreaElement;
+                if (target) {
+                  target.selectionStart = target.selectionEnd = start + 4;
+                }
+              }, 0);
+            }
+          };
+
+          const handleCodeChange = (val: string) => {
+            setPythonDrafts(prev => {
+              const updated = { ...prev, [selectedPythonId]: val };
+              localStorage.setItem("codex_python_drafts", JSON.stringify(updated));
+              return updated;
+            });
+          };
+
+          const handleResetCode = () => {
+            if (window.confirm("Deseja realmente restaurar o código para o modelo original?")) {
+              handleCodeChange(activeCh?.initialCode || "");
+              setPythonValidationResult(null);
+            }
+          };
+
+          // Executar código no primeiro caso de teste (Simulado localmente)
+          const handleRunMockCode = async () => {
+            setIsPythonRunningMock(true);
+            setPythonValidationResult(null);
+            try {
+              const resp = await fetch("/api/validar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: activeCode,
+                  challenge_id: selectedPythonId,
+                  email: currentUser?.email || "guest@codex.arena"
+                })
+              });
+              const data = await resp.json();
+              
+              // format dynamic simulation runner mock response
+              setPythonValidationResult({
+                success: data.success,
+                message: data.success 
+                  ? "Código executado em modo de rascunho com sucesso! Passou em todos os testes." 
+                  : "Rascunho executado. Verifique os logs de teste abaixo para refinar sua lógica.",
+                results: data.results,
+                stdout: data.stdout || "Função executada com sucesso.",
+                stderr: data.stderr
+              });
+            } catch (err: any) {
+              setPythonValidationResult({
+                success: false,
+                message: "Erro de rascunho: " + err.message
+              });
+            } finally {
+              setIsPythonRunningMock(false);
+            }
+          };
+
+          // Enviar solução completa para validar no servidor SQLite & conceder XP
+          const handleValidateSubmittedCode = async () => {
+            setIsPythonValidating(true);
+            setPythonValidationResult(null);
+            try {
+              const resp = await fetch("/api/validar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: activeCode,
+                  challenge_id: selectedPythonId,
+                  email: currentUser?.email || "guest@codex.arena"
+                })
+              });
+              const data = await resp.json();
+              setPythonValidationResult(data);
+
+              if (data.success) {
+                const xpReward = activeCh?.xpReward || 100;
+                
+                // update stats immediately in React state
+                setUserStats(prev => {
+                  const completedList = prev.completedChallenges ? [...prev.completedChallenges] : [];
+                  const chalKey = `python-leetcode-${selectedPythonId}`;
+                  if (!completedList.includes(chalKey)) {
+                    completedList.push(chalKey);
+                  }
+                  
+                  const updatedStats = {
+                    ...prev,
+                    xp: prev.xp + xpReward,
+                    completedChallenges: completedList,
+                    languageXP: {
+                      ...prev.languageXP,
+                      python: (prev.languageXP?.python || 0) + xpReward
+                    }
+                  };
+                  localStorage.setItem("codex_user_stats", JSON.stringify(updatedStats));
+                  return updatedStats;
+                });
+
+                // Display badges if user finalized the python set
+                const currentPythonKey = `python-leetcode-${selectedPythonId}`;
+                const mergedCompleted = [...(userStats.completedChallenges || [])];
+                if (!mergedCompleted.includes(currentPythonKey)) {
+                  mergedCompleted.push(currentPythonKey);
+                }
+
+                const answeredAll = listToUse.every((ch: any) => 
+                  mergedCompleted.includes(`python-leetcode-${ch.id}`)
+                );
+
+                if (answeredAll && !userStats.badges.includes("python_master")) {
+                  // unlock python_master badge
+                  const pyBadge = {
+                    id: "python_master",
+                    title: "Mestre das Serpentes",
+                    description: "Desbloqueou todos os desafios de Python para Principiantes",
+                    icon: "🐍",
+                    xpBonus: 250,
+                    rarity: "Lendária" as const,
+                    criteria: "Resolver todos os 5 desafios de Python para Principiantes."
+                  };
+                  
+                  setUnlockedBadgeNotify(pyBadge);
+                  setTimeout(() => setUnlockedBadgeNotify(null), 10000);
+
+                  setUserStats(prev => {
+                    const next = {
+                      ...prev,
+                      badges: [...(prev.badges || []), "python_master"],
+                      xp: prev.xp + 250
+                    };
+                    localStorage.setItem("codex_user_stats", JSON.stringify(next));
+                    return next;
+                  });
+                }
+              }
+            } catch (err: any) {
+              setPythonValidationResult({
+                success: false,
+                message: "Falha na sincronização lógica: " + err.message
+              });
+            } finally {
+              setIsPythonValidating(false);
+            }
+          };
+
+          return (
+            <div className="flex flex-col gap-6" id="python-leetcode-workspace">
+              
+              {/* Header Dashboard Banner */}
+              <div className="bg-zinc-950 border border-zinc-900 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 h-40 w-40 bg-yellow-500/5 rounded-full blur-3xl pointer-events-none" />
+                <div className="flex flex-col gap-2 max-w-xl relative">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs px-2.5 py-1 rounded-full font-semibold font-mono tracking-wide uppercase flex items-center gap-1">
+                      🐍 Python Beginner Arena
+                    </span>
+                    <span className="text-xs text-zinc-500">•</span>
+                    <span className="text-xs text-zinc-400 font-mono">Modo LeetCode</span>
+                  </div>
+                  <h2 className="text-xl md:text-2xl font-bold font-sans tracking-tight text-white">
+                    Python para Principiantes
+                  </h2>
+                  <p className="text-xs md:text-sm text-zinc-400 leading-relaxed font-sans mt-1">
+                    Desenvolva lógica de programação real definindo funções puras diretamente no navegador. 
+                    Nosso motor analisa a saída, avalia recursões e valida condicionais de forma automática e segura.
+                  </p>
+                </div>
+
+                {/* Progress Circle & XP Display Card */}
+                <div className="flex items-center gap-5 bg-zinc-900/40 border border-zinc-800/80 p-4 rounded-xl min-w-[240px]">
+                  <div className="relative h-12 w-12 flex items-center justify-center bg-zinc-950 rounded-full border border-zinc-800">
+                    <span className="text-xs font-bold text-yellow-400 font-mono">{progressPercent}%</span>
+                    <svg className="absolute -inset-1 transform -rotate-90" width="56" height="56">
+                      <circle cx="28" cy="28" r="24" stroke="currentColor" className="text-zinc-800" strokeWidth="3" fill="transparent" />
+                      <circle cx="28" cy="28" r="24" stroke="currentColor" className="text-yellow-400 transition-all duration-500" strokeWidth="3" fill="transparent"
+                        strokeDasharray={150} strokeDashoffset={150 - (150 * progressPercent) / 100} />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">Arena Completa</div>
+                    <div className="text-sm font-bold text-zinc-200 mt-0.5">{completedCount} de {totalCount} resolvidos</div>
+                    <div className="text-[11px] text-emerald-400 font-mono mt-0.5 flex items-center gap-1">
+                      <Zap size={11} /> +{(listToUse.find((c: any) => c.id === selectedPythonId)?.xpReward || 100)} XP neste desafio
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Master Split Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                {/* LHS Challenges Sidebar */}
+                <div className="lg:col-span-4 flex flex-col gap-4">
+                  <div className="bg-zinc-950 border border-zinc-900 rounded-2xl p-4 flex flex-col gap-3 shadow-lg">
+                    <div className="flex items-center justify-between pb-2 border-b border-zinc-900">
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono">Selecione o Problema</span>
+                      <span className="text-[10px] bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-2 py-0.5 rounded font-mono font-bold">Python v3.10</span>
+                    </div>
+
+                    <div className="flex flex-col gap-2 mt-1">
+                      {isPythonLoading ? (
+                        <div className="flex flex-col items-center justify-center p-8 gap-2 text-zinc-400">
+                          <RefreshCw className="animate-spin text-yellow-400" size={24} />
+                          <span className="text-xs">Carregando catálogo de desafios...</span>
+                        </div>
+                      ) : (
+                        listToUse.map((ch: any) => {
+                          const isDone = (userStats.completedChallenges || []).includes(`python-leetcode-${ch.id}`);
+                          const isSelected = selectedPythonId === ch.id;
+                          return (
+                            <button
+                              key={ch.id}
+                              onClick={() => {
+                                setSelectedPythonId(ch.id);
+                                setPythonValidationResult(null);
+                                setPythonClueOpen(false);
+                              }}
+                              className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 flex items-center justify-between gap-3 ${
+                                isSelected
+                                  ? "bg-yellow-500/[0.04] border-yellow-500/30 shadow-md shadow-yellow-500/[0.02]"
+                                  : "bg-zinc-900/10 border-zinc-900 hover:border-zinc-800 hover:bg-zinc-900/40"
+                              }`}
+                            >
+                              <div className="flex flex-col gap-1 truncate">
+                                <div className="flex items-center gap-2">
+                                  <span className={`h-1.5 w-1.5 rounded-full ${isDone ? "bg-emerald-400" : "bg-zinc-600"}`} />
+                                  <span className={`text-xs font-bold leading-tight ${isSelected ? "text-yellow-400" : "text-zinc-200"}`}>
+                                    {ch.id}. {ch.titulo}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] text-zinc-500 truncate font-sans">
+                                  {ch.descricao}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                {isDone ? (
+                                  <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded uppercase font-bold font-mono">
+                                    Concluído
+                                  </span>
+                                ) : (
+                                  <span className="text-[9px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded font-mono">
+                                    Pendente
+                                  </span>
+                                )}
+                                <span className="text-[9px] text-yellow-500/80 font-mono font-bold">
+                                  +{ch.xpReward || 100} XP
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+
+                  {/* SQLite Database Viewer Widget */}
+                  <div className="bg-zinc-950 border border-zinc-900 rounded-2xl p-4 flex flex-col gap-3 shadow-lg">
+                    <div className="flex items-center gap-2 text-zinc-400 pb-2 border-b border-zinc-900">
+                      <ShieldCheck size={14} className="text-blue-400" />
+                      <span className="text-xs font-bold uppercase tracking-wider font-mono">SQLite Local State</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed font-sans">
+                      A plataforma se comunica com bancos de dados SQLite locais. Você pode visualizar a estrutura de tabelas relacionais do seu progresso abaixo:
+                    </p>
+                    <div className="bg-zinc-900/60 border border-zinc-800 rounded-lg p-2.5 space-y-1.5 font-mono text-[10px]">
+                      <div className="text-blue-400">TABLE desafios (id, titulo, funcao, dados_json)</div>
+                      <div className="text-blue-400">TABLE usuarios (id, nome, email, senha)</div>
+                      <div className="text-emerald-500">TABLE progresso (user_id, desafio_id, concluido=1)</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RHS Active Arena Pane */}
+                <div className="lg:col-span-8 flex flex-col gap-6">
+                  
+                  {/* Outer Grid split: Challenge description vs Code Editor panel */}
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+                    
+                    {/* Left Pane inside Grid: Problem Details */}
+                    <div className="xl:col-span-12 bg-zinc-950 border border-zinc-900 rounded-2xl p-5 flex flex-col gap-4 shadow-lg min-h-[220px]">
+                      <div>
+                        <div className="text-[10px] text-zinc-500 uppercase font-mono tracking-widest font-bold">Problema #{activeCh?.id}</div>
+                        <h3 className="text-lg font-bold text-white font-sans mt-0.5">{activeCh?.titulo}</h3>
+                      </div>
+
+                      <div className="bg-zinc-900/30 border border-zinc-800/60 p-4 rounded-xl">
+                        <p className="text-xs text-zinc-300 leading-relaxed font-sans whitespace-pre-line">
+                          {activeCh?.descricao}
+                        </p>
+                      </div>
+
+                      {/* Code Examples Section */}
+                      <div className="space-y-2">
+                        <div className="text-[10px] text-zinc-500 uppercase tracking-wider font-mono font-bold">Casos de Exemplo:</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {activeCh?.exemplos?.map((ex: any, idx: number) => (
+                            <div key={idx} className="bg-zinc-950/80 border border-zinc-900 rounded-xl p-3 flex flex-col gap-1 ml-0 min-w-0">
+                              <span className="text-[9px] text-zinc-500 font-mono font-bold">EXEMPLO #{idx + 1}</span>
+                              <div className="text-xs font-mono text-zinc-300">
+                                <span className="text-zinc-500">Entrada:</span> <code className="bg-zinc-900 px-1 py-0.5 rounded text-yellow-400">{ex.input}</code>
+                              </div>
+                              <div className="text-xs font-mono text-zinc-300">
+                                <span className="text-zinc-500">Retorno:</span> <code className="bg-zinc-900 px-1 py-0.5 rounded text-emerald-400">{ex.output}</code>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Hint Trigger Bar */}
+                      <div className="flex flex-col gap-3 pt-2">
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => setPythonClueOpen(!pythonClueOpen)}
+                            className="flex items-center gap-2 text-xs font-semibold text-yellow-400 hover:text-yellow-300 transition duration-150"
+                          >
+                            <Lightbulb size={14} className={pythonClueOpen ? "fill-yellow-400" : ""} />
+                            <span>{pythonClueOpen ? "Ocultar Dica Útil" : "Ver Dica de Algoritmo"}</span>
+                          </button>
+                        </div>
+
+                        {pythonClueOpen && (
+                          <div className="bg-yellow-500/[0.03] border border-yellow-500/20 rounded-xl p-4 flex gap-3 text-xs leading-relaxed text-yellow-250/90 font-sans">
+                            <span className="text-yellow-400 text-sm select-none">💡</span>
+                            <div>
+                              <span className="font-semibold block text-yellow-400 mb-1">Dica Estrutural:</span>
+                              {activeCh?.dica}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Pane inside Grid: Editor View */}
+                    <div className="xl:col-span-12 bg-zinc-950 border border-zinc-900 rounded-2xl flex flex-col shadow-lg overflow-hidden min-h-[460px]">
+                      
+                      {/* Editor Top Bar Controls */}
+                      <div className="bg-zinc-950 border-b border-zinc-900 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <div className="flex gap-1.5">
+                            <div className="h-3 w-3 rounded-full bg-rose-500/30 border border-rose-500/40" />
+                            <div className="h-3 w-3 rounded-full bg-amber-500/30 border border-amber-500/40" />
+                            <div className="h-3 w-3 rounded-full bg-emerald-500/30 border border-emerald-500/40" />
+                          </div>
+                          <span className="text-zinc-500 font-mono text-xs ml-2 select-none">editor.py • Python 3</span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={handleResetCode}
+                            className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 rounded-md transition"
+                            title="Restaurar código padrão"
+                          >
+                            <RefreshCw size={11} />
+                            <span>Restaurar Template</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Custom Monospace Code Input Area */}
+                      <div className="flex-grow flex items-stretch min-h-[300px] bg-zinc-950 text-white font-mono text-xs p-4 relative">
+                        <div className="flex select-none flex-col text-right pr-3.5 border-r border-zinc-900 text-zinc-600 font-mono select-none">
+                          {Array.from({ length: Math.max(12, (activeCode.match(/\n/g) || []).length + 3) }).map((_, i) => (
+                            <span key={i} className="block text-[11px] leading-5">{i + 1}</span>
+                          ))}
+                        </div>
+
+                        <textarea
+                          id="python-editor-textarea"
+                          value={activeCode}
+                          onChange={(e) => handleCodeChange(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                          spellCheck={false}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          className="flex-grow bg-transparent pl-4 border-none outline-none focus:ring-0 text-white leading-5 font-mono text-xs tracking-wide resize-none select-text"
+                          placeholder="# Escreva sua função em Python aqui..."
+                          style={{ minHeight: "260px" }}
+                        />
+                      </div>
+
+                      {/* Action Submission Buttons Footer Container */}
+                      <div className="bg-zinc-950 border-t border-zinc-900 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-1">
+                          <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse mr-1" />
+                          <span className="text-[11px] text-zinc-400 font-mono">Identação sugerida: 4 espaços</span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={handleRunMockCode}
+                            disabled={isPythonRunningMock || isPythonValidating}
+                            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900 disabled:opacity-40 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition"
+                          >
+                            {isPythonRunningMock ? (
+                              <RefreshCw size={12} className="animate-spin" />
+                            ) : (
+                              <Play size={12} className="text-zinc-400" />
+                            )}
+                            <span>Testar Rascunho</span>
+                          </button>
+
+                          <button
+                            onClick={handleValidateSubmittedCode}
+                            disabled={isPythonValidating || isPythonRunningMock}
+                            className={`flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-zinc-950 hover:bg-opacity-90 disabled:opacity-45 bg-yellow-400 rounded-lg shadow-lg shadow-yellow-500/5 transition`}
+                          >
+                            {isPythonValidating ? (
+                              <RefreshCw size={12} className="animate-spin" />
+                            ) : (
+                              <ArrowRight size={12} />
+                            )}
+                            <span>Submeter Resolução</span>
+                          </button>
+                        </div>
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  {/* Dynamic Execution Feedback Result Center */}
+                  {pythonValidationResult && (
+                    <div className={`border rounded-2xl bg-zinc-950 p-5 shadow-lg flex flex-col gap-4 overflow-hidden relative ${
+                      pythonValidationResult.success 
+                        ? "border-emerald-500/20" 
+                        : "border-rose-500/20"
+                    }`}>
+                      
+                      {/* Banner result feedback header */}
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-zinc-900">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`h-8 w-8 rounded-full flex items-center justify-center text-sm ${
+                            pythonValidationResult.success ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
+                          }`}>
+                            {pythonValidationResult.success ? "✓" : "×"}
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-mono text-zinc-500 uppercase tracking-widest leading-none">Resultado do Julgamento</h4>
+                            <span className="text-sm font-bold text-white font-sans mt-1 block">
+                              {pythonValidationResult.success ? "✅ Correto (Todos os Testes Passaram!)" : "❌ Incorreto (Alguns Casos Falharam)"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {pythonValidationResult.success && (
+                          <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl px-4 py-2 font-mono text-xs text-right font-semibold">
+                            XP Concedido: <span className="font-bold">+{activeCh?.xpReward || 100} XP</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Display validation custom status feedback messages */}
+                      <div className="bg-zinc-900/40 border border-zinc-805/40 p-4 rounded-xl leading-relaxed text-xs text-zinc-300">
+                        <span className="font-bold text-zinc-400 block mb-1">Feedback do Juiz Virtual:</span>
+                        {pythonValidationResult.message}
+                      </div>
+
+                      {/* If compiler output exists */}
+                      {(pythonValidationResult.stdout || pythonValidationResult.stderr) && (
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] text-zinc-500 uppercase font-mono tracking-wider font-semibold">Saída do Interpretador Python:</div>
+                          <pre className="bg-zinc-950 border border-zinc-900/80 p-3.5 rounded-lg text-xs leading-relaxed text-zinc-400 font-mono overflow-x-auto whitespace-pre-wrap max-h-40">
+                            {pythonValidationResult.stderr ? (
+                              <span className="text-rose-400">{pythonValidationResult.stderr}</span>
+                            ) : (
+                              pythonValidationResult.stdout
+                            )}
+                          </pre>
+                        </div>
+                      )}
+
+                      {/* List Test-Case assertions in a beautiful Grid table */}
+                      {pythonValidationResult.results && pythonValidationResult.results.length > 0 && (
+                        <div className="space-y-3 pt-1">
+                          <h5 className="text-xs font-bold text-zinc-400 uppercase tracking-wider font-mono">Assertion Suites (Verificação):</h5>
+                          <div className="flex flex-col gap-2.5">
+                            {pythonValidationResult.results.map((r: any, i: number) => (
+                              <div
+                                key={i}
+                                className={`p-3.5 rounded-xl border text-xs flex flex-col gap-2 ${
+                                  r.passed 
+                                    ? "bg-emerald-950/[0.04] border-emerald-500/15" 
+                                    : "bg-rose-950/[0.04] border-rose-500/15"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-3 font-semibold flex-wrap">
+                                  <div className="flex items-center gap-2">
+                                    <span className={`h-2 w-2 rounded-full ${r.passed ? "bg-emerald-400" : "bg-rose-400"}`} />
+                                    <span className={r.passed ? "text-emerald-400" : "text-rose-400"}>
+                                      {r.passed ? "✔ Teste Passou" : "✘ Teste Falhou"} • Cenário #{i + 1}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-[11px] font-mono leading-relaxed">
+                                  <div className="bg-zinc-900/40 p-2 rounded border border-zinc-850">
+                                    <span className="text-zinc-500 text-[10px] block">Dado de entrada:</span>
+                                    <span className="text-zinc-200 break-all">{r.input}</span>
+                                  </div>
+                                  <div className="bg-zinc-900/40 p-2 rounded border border-zinc-850">
+                                    <span className="text-zinc-500 text-[10px] block">Retorno esperado (Target):</span>
+                                    <span className="text-emerald-400 break-all">{r.expected}</span>
+                                  </div>
+                                  <div className="bg-zinc-900/40 p-2 rounded border border-zinc-850">
+                                    <span className="text-zinc-500 text-[10px] block">Sua função retornou (Actual):</span>
+                                    {r.error ? (
+                                      <span className="text-rose-400 break-all select-all font-semibold" title={r.error}>
+                                        [Erro de Execução]
+                                      </span>
+                                    ) : (
+                                      <span className={r.passed ? "text-emerald-400 break-all" : "text-rose-400 break-all"}>
+                                        {r.actual !== undefined ? r.actual : "None"}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                {r.error && (
+                                  <div className="text-[10px] text-rose-400/80 font-mono mt-1 bg-rose-950/10 border border-rose-500/10 p-2 rounded leading-normal">
+                                    <span className="font-bold">Mensagem de erro:</span> {r.error}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                    </div>
+                  )}
+
+                </div>
+
+              </div>
+              
+            </div>
+          );
+        })()}
+
         {/* SUB VIEW 1: CHALLENGES EXPLORER AND EDITOR ARENA */}
         {activeTab === "challenges" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -3805,6 +4685,318 @@ ${drafts[c.id] || "Código indisponível"}
             </div>
           );
         })()}
+
+        {activeTab === "admin" && (
+          <div className="space-y-6 animate-fade-in w-full text-zinc-300">
+            {/* Header / Intro */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-950 p-6 rounded-2xl border border-zinc-900 shadow-xl">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="bg-purple-500/10 text-purple-400 p-2 rounded-lg">
+                    <Users size={20} />
+                  </div>
+                  <h2 className="text-xl md:text-2xl font-bold text-zinc-100 font-sans tracking-tight">
+                    Painel de Administração Codex
+                  </h2>
+                </div>
+                <p className="text-xs md:text-sm text-zinc-400 max-w-xl">
+                  Bem-vindo de volta, <span className="text-purple-400 font-bold font-mono">DuJao</span>! Aqui você tem visibilidade total sobre todos os estudantes cadastrados em tempo real, acompanhando seu progresso, canais de contato e nível de gamificação.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={async () => {
+                    setIsAdminLoading(true);
+                    setAdminError(null);
+                    try {
+                      const res = await fetch("/api/admin/users");
+                      if (res.ok) {
+                        const data = await res.json();
+                        setAdminUsers(data.users || []);
+                      } else {
+                        throw new Error("Erro de conexão com a API.");
+                      }
+                    } catch (e: any) {
+                      setAdminError(e.message || "Erro.");
+                    } finally {
+                      setIsAdminLoading(false);
+                    }
+                  }}
+                  disabled={isAdminLoading}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-zinc-900 hover:bg-zinc-850 text-zinc-300 rounded-lg text-xs font-semibold border border-zinc-800 transition disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw size={13} className={isAdminLoading ? "animate-spin" : ""} />
+                  <span>Sincronizar Lista</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(adminUsers, null, 2));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", `estudantes_cadastrados_codex_${new Date().toISOString().split('T')[0]}.json`);
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+                  }}
+                  disabled={adminUsers.length === 0}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-zinc-950 font-bold rounded-lg text-xs transition disabled:opacity-50 cursor-pointer"
+                >
+                  <Share2 size={13} />
+                  <span>Exportar Dados</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Error state */}
+            {adminError && (
+              <div className="flex items-center gap-3 p-4 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-xl text-xs md:text-sm">
+                <XCircle size={16} />
+                <span>{adminError}</span>
+              </div>
+            )}
+
+            {/* Quick Metrics Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-zinc-950 p-5 rounded-xl border border-zinc-900 flex flex-col justify-between">
+                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider font-mono">Total de Estudantes</span>
+                <span className="text-3xl font-black text-zinc-100 mt-2 font-sans">
+                  {adminUsers.length}
+                </span>
+                <span className="text-[10px] text-zinc-450 mt-1">Sincronizados em tempo real</span>
+              </div>
+
+              <div className="bg-zinc-950 p-5 rounded-xl border border-zinc-900 flex flex-col justify-between">
+                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider font-mono">XP Total Conquistado</span>
+                <span className="text-3xl font-black text-amber-400 mt-2 font-sans">
+                  {adminUsers.reduce((sum, u) => sum + (u.xp || 0), 0).toLocaleString()} XP
+                </span>
+                <span className="text-[10px] text-zinc-450 mt-1">Média de {adminUsers.length > 0 ? Math.round(adminUsers.reduce((sum, u) => sum + (u.xp || 0), 0) / adminUsers.length) : 0} por estudante</span>
+              </div>
+
+              <div className="bg-zinc-950 p-5 rounded-xl border border-zinc-900 flex flex-col justify-between">
+                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider font-mono">Desafios Resolvidos</span>
+                <span className="text-3xl font-black text-emerald-400 mt-2 font-sans">
+                  {adminUsers.reduce((sum, u) => sum + (u.completedCount || 0), 0)}
+                </span>
+                <span className="text-[10px] text-zinc-450 mt-1">Soluções verificadas por IA</span>
+              </div>
+
+              <div className="bg-zinc-950 p-5 rounded-xl border border-zinc-900 flex flex-col justify-between font-sans">
+                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider font-mono">Nível Médio</span>
+                <span className="text-3xl font-black text-purple-400 mt-2">
+                  Lvl {adminUsers.length > 0 ? (adminUsers.reduce((sum, u) => sum + (u.level || 0), 0) / adminUsers.length).toFixed(1) : "0.0"}
+                </span>
+                <span className="text-[10px] text-zinc-450 mt-1">Indicador de engajamento</span>
+              </div>
+            </div>
+
+            {/* Filter and Table Card */}
+            <div className="bg-zinc-950 p-6 rounded-2xl border border-zinc-900 shadow-xl space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex-grow max-w-md relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                    <Search size={14} />
+                  </span>
+                  <input
+                    type="text"
+                    value={adminSearchQuery}
+                    onChange={(e) => setAdminSearchQuery(e.target.value)}
+                    placeholder="Filtrar por nome, e-mail, whats..."
+                    className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-805 border-zinc-800 rounded-lg text-xs md:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition"
+                  />
+                  {adminSearchQuery && (
+                    <button
+                      onClick={() => setAdminSearchQuery("")}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-300 text-xs"
+                    >
+                      Limpar
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 overflow-x-auto text-xs whitespace-nowrap">
+                  <span className="text-zinc-500 font-mono">Ordenar:</span>
+                  {(["username", "xp", "level", "completedCount"] as const).map((field) => (
+                    <button
+                      key={field}
+                      onClick={() => {
+                        if (adminSortField === field) {
+                          setAdminSortDirection(d => d === "asc" ? "desc" : "asc");
+                        } else {
+                          setAdminSortField(field);
+                          setAdminSortDirection("desc");
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                        adminSortField === field
+                          ? "bg-purple-500/10 border-purple-500/30 text-purple-400"
+                          : "bg-zinc-900 border-zinc-800 text-zinc-450 hover:text-zinc-200"
+                      }`}
+                    >
+                      {field === "username" ? "Estudante" : field === "xp" ? "Pontos XP" : field === "level" ? "Nível" : "Desafios"}
+                      {adminSortField === field && (adminSortDirection === "asc" ? " ⬆" : " ⬇")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Data Table */}
+              {isAdminLoading ? (
+                <div className="py-20 flex flex-col items-center justify-center gap-3">
+                  <RefreshCw size={30} className="text-purple-400 animate-spin" />
+                  <p className="text-xs font-mono text-zinc-500">Reunindo dados dos canais da Codex Arena...</p>
+                </div>
+              ) : (() => {
+                const filteredUsers = adminUsers
+                  .filter(u => {
+                    const q = adminSearchQuery.toLowerCase().trim();
+                    if (!q) return true;
+                    return (
+                      (u.username && u.username.toLowerCase().includes(q)) ||
+                      (u.email && u.email.toLowerCase().includes(q)) ||
+                      (u.whatsapp && u.whatsapp.toLowerCase().includes(q)) ||
+                      (u.github && u.github.toLowerCase().includes(q))
+                    );
+                  })
+                  .sort((a, b) => {
+                    let valA = a[adminSortField];
+                    let valB = b[adminSortField];
+
+                    if (typeof valA === 'string') {
+                      valA = valA.toLowerCase();
+                      valB = (valB || '').toLowerCase();
+                    }
+
+                    if (valA < valB) return adminSortDirection === "asc" ? -1 : 1;
+                    if (valA > valB) return adminSortDirection === "asc" ? 1 : -1;
+                    return 0;
+                  });
+
+                if (filteredUsers.length === 0) {
+                  return (
+                    <div className="py-12 text-center bg-zinc-900/40 rounded-xl border border-zinc-850 p-6">
+                      <Users className="mx-auto text-zinc-750 mb-2" size={32} />
+                      <p className="text-xs md:text-sm font-semibold text-zinc-400">Nenhum estudante atende aos critérios.</p>
+                      <p className="text-[11px] text-zinc-550 font-mono mt-1">Verifique a grafia se pesquisou ou espere cadastros novos.</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="overflow-x-auto rounded-xl border border-zinc-900 bg-zinc-950/50">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-zinc-900 bg-zinc-950 text-[10px] md:text-xs font-mono text-zinc-500 uppercase tracking-wider select-none">
+                          <th className="py-3 px-4 font-semibold">Estudante</th>
+                          <th className="py-3 px-4 font-semibold">Contato & E-mail</th>
+                          <th className="py-3 px-4 font-semibold">GitHub</th>
+                          <th className="py-3 px-4 font-semibold text-center">Nível / XP</th>
+                          <th className="py-3 px-4 font-semibold text-center">Desafios</th>
+                          <th className="py-3 px-4 font-semibold text-center">Senha CAD</th>
+                          <th className="py-3 px-4 font-semibold text-right">Canal Ativo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-900 text-xs text-zinc-300">
+                        {filteredUsers.map((user, idx) => {
+                          const cleanWhatsApp = user.whatsapp ? user.whatsapp.replace(/\D/g, "") : "";
+                          const waUrl = cleanWhatsApp ? `https://wa.me/55${cleanWhatsApp.startsWith("55") ? cleanWhatsApp.substring(2) : cleanWhatsApp}` : null;
+
+                          return (
+                            <tr key={user.email} className="hover:bg-zinc-900/30 transition">
+                              
+                              {/* Student Info */}
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="h-8 w-8 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-extrabold text-xs">
+                                    {(user.username || "U").substring(0, 2).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="font-semibold text-zinc-100 flex items-center gap-1.5">
+                                      <span>{user.username}</span>
+                                      {user.username.toLowerCase() === "dujao" && (
+                                        <span className="bg-purple-500/20 text-purple-300 text-[8px] font-mono font-bold px-1 rounded uppercase">ADMIN</span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] text-zinc-500 font-mono mt-0.5">student_idx#{idx+1}</div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Contact & Email */}
+                              <td className="py-3.5 px-4 font-mono text-[11px]">
+                                <div className="text-zinc-200">{user.email}</div>
+                                <div className="text-zinc-400 mt-1 flex items-center gap-1.5 text-[10px]">
+                                  <span>Whats: {user.whatsapp || "Sem whats"}</span>
+                                </div>
+                              </td>
+
+                              {/* GitHub Link */}
+                              <td className="py-3.5 px-4">
+                                {user.github ? (
+                                  <a
+                                    href={`https://github.com/${user.github}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 hover:underline font-mono text-xs"
+                                  >
+                                    <Github size={12} />
+                                    <span>@{user.github}</span>
+                                  </a>
+                                ) : (
+                                  <span className="text-zinc-650 font-mono text-[10px]">Não sincronizado</span>
+                                )}
+                              </td>
+
+                              {/* Level & XP */}
+                              <td className="py-3.5 px-4 text-center">
+                                <div className="font-bold text-zinc-100 font-mono text-xs">Lvl {user.level || 1}</div>
+                                <div className="text-[10px] text-amber-500 font-black mt-1 font-mono">{user.xp || 0} XP</div>
+                              </td>
+
+                              {/* Completed Challenges */}
+                              <td className="py-3.5 px-4 text-center">
+                                <span className="inline-block px-2 py-0.5 rounded-full font-mono text-xs font-bold bg-zinc-900 border border-zinc-800 text-zinc-400">
+                                  {user.completedCount || 0}
+                                </span>
+                              </td>
+
+                              {/* Raw password CAD */}
+                              <td className="py-3.5 px-4 text-center">
+                                <span className="bg-zinc-900/80 px-2 py-1 rounded text-rose-400 font-mono text-[10px] select-all tracking-wider border border-zinc-800">
+                                  {user.password || "---"}
+                                </span>
+                              </td>
+
+                              {/* WhatsApp Contact Action Button */}
+                              <td className="py-3.5 px-4 text-right">
+                                {waUrl ? (
+                                  <a
+                                    href={waUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/20 text-[10px] transition cursor-pointer"
+                                  >
+                                    <Send size={10} />
+                                    <span>Chamar WhatsApp</span>
+                                  </a>
+                                ) : (
+                                  <span className="text-zinc-650 font-mono text-[10px]">Sem número linkado</span>
+                                )}
+                              </td>
+
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
 
       </main>
 
